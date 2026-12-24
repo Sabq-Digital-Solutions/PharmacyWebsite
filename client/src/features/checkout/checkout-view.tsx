@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import Image from "next/image";
+import { useSession } from "next-auth/react";
 import {
   ArrowRight,
   CheckCircle2,
@@ -51,6 +52,8 @@ export function CheckoutView() {
   const locale = useLocale() as Locale;
   const isAr = locale === "ar";
   const tc = useTranslations("common");
+  const { status: authStatus } = useSession();
+  const isGuest = authStatus !== "authenticated";
   const { cartItems, cartCount, placeOrder, clearCart } = useStorefront();
 
   const [fullName, setFullName] = React.useState("");
@@ -196,15 +199,61 @@ export function CheckoutView() {
         </div>
       </div>
 
-      <div className="mb-6 flex flex-col gap-1">
-        <h1 className="text-2xl leading-8 font-bold text-primary lg:text-[32px] lg:leading-10">
-          {isAr ? "إتمام الطلب" : "Checkout"}
-        </h1>
-        <p className="text-sm text-muted-foreground">
-          {isAr
-            ? "أكمل بيانات التواصل والتوصيل واختر وسيلة الدفع لتأكيد طلبك."
-            : "Complete your contact & delivery details and choose payment method."}
-        </p>
+      <div className="mb-5 flex flex-col gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-col gap-1">
+            <h1 className="text-2xl leading-8 font-bold text-primary lg:text-[32px] lg:leading-10">
+              {isAr ? "إتمام الطلب" : "Checkout"}
+            </h1>
+            <p className="text-sm text-muted-foreground">
+              {isAr
+                ? "أكمل بيانات التواصل والتوصيل واختر وسيلة الدفع لتأكيد طلبك."
+                : "Complete your contact & delivery details and choose payment method."}
+            </p>
+          </div>
+          {isGuest ? (
+            <Badge variant="info" className="lg:hidden">
+              {isAr ? "طلب كضيف" : "Guest Order"}
+            </Badge>
+          ) : null}
+        </div>
+
+        {/* Mobile 4-step strip matching mob_checkout.png */}
+        <div className="flex items-center justify-between gap-1.5 rounded-xl border border-border bg-card px-3 py-2.5 text-[11px] font-semibold lg:hidden">
+          <span className="flex items-center gap-1 text-primary">
+            <span className="flex size-5 items-center justify-center rounded-full bg-primary text-[10px] text-primary-foreground">1</span>
+            <span>{isAr ? "البيانات" : "Info"}</span>
+          </span>
+          <span className="flex items-center gap-1 text-muted-foreground">
+            <span className="flex size-5 items-center justify-center rounded-full bg-secondary text-[10px]">2</span>
+            <span>{isAr ? "العنوان" : "Address"}</span>
+          </span>
+          <span className="flex items-center gap-1 text-muted-foreground">
+            <span className="flex size-5 items-center justify-center rounded-full bg-secondary text-[10px]">3</span>
+            <span>{isAr ? "الدفع" : "Payment"}</span>
+          </span>
+          <span className="flex items-center gap-1 text-muted-foreground">
+            <span className="flex size-5 items-center justify-center rounded-full bg-secondary text-[10px]">4</span>
+            <span>{isAr ? "المراجعة" : "Review"}</span>
+          </span>
+        </div>
+
+        {/* Guest info banner on mobile matching mob_checkout.png */}
+        {isGuest ? (
+          <div className="flex flex-col gap-1.5 rounded-xl border border-info/25 bg-info-soft px-4 py-3 text-xs text-primary lg:hidden">
+            <p className="flex items-center gap-2 font-medium">
+              <User className="size-4 shrink-0 text-primary" />
+              <span>
+                {isAr
+                  ? "يمكنك إتمام طلبك كضيف دون الحاجة إلى إنشاء حساب."
+                  : "You can complete your order as a guest without creating an account."}
+              </span>
+            </p>
+            <Link href="/auth/sign-in" className="w-fit font-semibold text-info underline">
+              {isAr ? "لديك حساب؟ تسجيل الدخول (اختياري)" : "Have an account? Sign in (optional)"}
+            </Link>
+          </div>
+        ) : null}
       </div>
 
       {enrichedItems.length === 0 ? (

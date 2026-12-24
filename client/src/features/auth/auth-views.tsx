@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Image from "next/image";
-import { signIn } from "next-auth/react";
+import { signIn, useSession } from "next-auth/react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
@@ -122,6 +122,7 @@ export function SignInView() {
   const isAr = locale === "ar";
   const tv = useTranslations("validation");
   const router = useRouter();
+  const { update } = useSession();
   const [authError, setAuthError] = React.useState("");
   const [showPass, setShowPass] = React.useState(false);
   const [remember, setRemember] = React.useState(true);
@@ -146,8 +147,10 @@ export function SignInView() {
       );
       return;
     }
+    await update();
     toast.success(isAr ? "تم تسجيل الدخول بنجاح" : "Signed in successfully");
     router.push("/account");
+    router.refresh();
   };
 
   return (
@@ -159,10 +162,36 @@ export function SignInView() {
         ]}
       />
 
+      {/* Mobile Centered Brand Welcome Header matching mob_login.png */}
+      <div className="mb-5 flex flex-col items-center gap-2 text-center lg:hidden">
+        <Image
+          src="/images/logo-header.webp"
+          alt={isAr ? "صيدليات آل عمران" : "Al-Omran Pharmacies"}
+          width={140}
+          height={76}
+          className="h-12 w-auto object-contain dark:hidden"
+        />
+        <Image
+          src="/images/logo-footer.webp"
+          alt={isAr ? "صيدليات آل عمران" : "Al-Omran Pharmacies"}
+          width={140}
+          height={76}
+          className="hidden h-12 w-auto object-contain dark:block"
+        />
+        <h1 className="text-2xl leading-8 font-bold text-primary">
+          {isAr ? "مرحبًا بعودتك" : "Welcome Back"}
+        </h1>
+        <p className="text-xs text-muted-foreground">
+          {isAr
+            ? "سجّل دخولك لمتابعة طلباتك وعناوينك داخل السويس."
+            : "Sign in to track your orders and Suez addresses."}
+        </p>
+      </div>
+
       {/* Exact 7 + 5 Split matching Figma 1:20091 */}
       <div className="mx-auto grid max-w-5xl grid-cols-1 items-start gap-6 lg:grid-cols-12">
         <Card className="gap-5 rounded-2xl border border-border bg-card p-6 sm:p-8 lg:col-span-7">
-          <div className="flex flex-col gap-1">
+          <div className="hidden flex-col gap-1 lg:flex">
             <h1 className="text-2xl leading-8 font-bold text-primary lg:text-[32px] lg:leading-10">
               {isAr ? "تسجيل الدخول" : "Sign In"}
             </h1>
@@ -182,7 +211,7 @@ export function SignInView() {
                 </FieldLabel>
                 <Input
                   id="signin-email"
-                  type="email"
+                  type="text"
                   dir="ltr"
                   placeholder="01XXXXXXXXX / name@domain.com"
                   {...form.register("email")}
@@ -276,6 +305,18 @@ export function SignInView() {
               {isAr ? "إنشاء حساب جديد" : "Create Account"}
             </Link>
           </p>
+
+          {/* Mobile Continue as Guest CTA matching mob_login.png */}
+          <Button
+            asChild
+            variant="outline"
+            size="lg"
+            className="w-full font-semibold text-primary lg:hidden"
+          >
+            <Link href="/">
+              {isAr ? "المتابعة كضيف بدون حساب" : "Continue as Guest"}
+            </Link>
+          </Button>
         </Card>
 
         <AuthBenefitsCard isAr={isAr} />

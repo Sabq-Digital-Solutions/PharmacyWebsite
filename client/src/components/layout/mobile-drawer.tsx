@@ -1,14 +1,18 @@
 "use client";
 
 import * as React from "react";
+import { useSession } from "next-auth/react";
 import {
   FileText,
   Languages,
+  LogIn,
   MapPin,
   Menu,
   Moon,
   ShieldCheck,
   Sun,
+  User,
+  UserPlus,
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useTheme } from "next-themes";
@@ -34,6 +38,8 @@ export function MobileDrawer() {
   const router = useRouter();
   const pathname = usePathname();
   const { resolvedTheme, setTheme } = useTheme();
+  const { status } = useSession();
+  const isAuthenticated = status === "authenticated";
   const [open, setOpen] = React.useState(false);
 
   const isMounted = React.useSyncExternalStore(
@@ -83,6 +89,30 @@ export function MobileDrawer() {
         </SheetHeader>
 
         <div className="flex flex-col gap-5 p-5">
+          {isAuthenticated ? (
+            <Button asChild variant="secondary" size="sm" className="h-10 justify-start gap-2 border border-border text-primary">
+              <Link href="/account" onClick={() => setOpen(false)}>
+                <User className="size-4" />
+                <span>{tc("myAccount")}</span>
+              </Link>
+            </Button>
+          ) : (
+            <div className="grid grid-cols-2 gap-2.5">
+              <Button asChild variant="default" size="sm" className="h-10 gap-1.5">
+                <Link href="/auth/sign-in" onClick={() => setOpen(false)}>
+                  <LogIn className="size-4" />
+                  <span>{tc("signIn")}</span>
+                </Link>
+              </Button>
+              <Button asChild variant="outline" size="sm" className="h-10 gap-1.5">
+                <Link href="/auth/register" onClick={() => setOpen(false)}>
+                  <UserPlus className="size-4" />
+                  <span>{tc("createAccount")}</span>
+                </Link>
+              </Button>
+            </div>
+          )}
+
           <div className="grid grid-cols-2 gap-2.5">
             <Button asChild variant="accent" size="sm" className="h-10">
               <Link href="/services/prescription" onClick={() => setOpen(false)}>

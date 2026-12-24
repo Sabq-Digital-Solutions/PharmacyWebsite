@@ -6,6 +6,7 @@ import { ArrowLeft, Search } from "lucide-react";
 import { useLocale } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { PageBreadcrumb } from "@/components/shared/page-breadcrumb";
 import { EmptyStateCard } from "@/components/shared/empty-state-card";
@@ -40,10 +41,15 @@ export function AllCategoriesView() {
 
         {/* Header Row */}
         <div className="mb-8 flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
-          <div className="flex flex-col gap-1.5">
-            <h1 className="text-2xl leading-8 font-bold text-primary lg:text-[32px] lg:leading-10">
-              {isAr ? "جميع أقسام الصيدلية" : "All Pharmacy Categories"}
-            </h1>
+          <div className="flex w-full flex-col gap-1.5 sm:w-auto">
+            <div className="flex items-center justify-between gap-3 sm:justify-start">
+              <h1 className="text-2xl leading-8 font-bold text-primary lg:text-[32px] lg:leading-10">
+                {isAr ? "جميع أقسام الصيدلية" : "All Pharmacy Categories"}
+              </h1>
+              <Badge variant="secondary" className="shrink-0 text-xs font-semibold text-primary">
+                {categories.length} {isAr ? "قسم" : "categories"}
+              </Badge>
+            </div>
             <p className="text-sm leading-5.5 text-muted-foreground">
               {isAr
                 ? "اكتشف مجموعة متنوعة من الأدوية ومنتجات الصحة والعناية لتلبية احتياجاتك اليومية."
@@ -77,14 +83,14 @@ export function AllCategoriesView() {
             onAction={() => setQuery("")}
           />
         ) : (
-          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
             {categories.map((category, idx) => {
               const isHeroTile = !query.trim() && idx === 0;
               return (
                 <Link
                   key={category.id}
                   href={`/categories/${category.slug}`}
-                  className={`group ${isHeroTile ? "sm:col-span-2" : ""}`}
+                  className={`group ${isHeroTile ? "col-span-2" : ""}`}
                 >
                   <Card className="h-full gap-0 overflow-hidden rounded-xl border border-border bg-card p-0 transition-all hover:border-info hover:shadow-md">
                     <div
@@ -106,18 +112,18 @@ export function AllCategoriesView() {
                         />
                       ) : null}
                     </div>
-                    <div className="flex items-center justify-between gap-3 p-4">
-                      <div className="flex flex-col gap-0.5">
-                        <h2 className="text-base leading-6 font-bold text-primary">
+                    <div className="flex items-center justify-between gap-2 p-3 sm:gap-3 sm:p-4">
+                      <div className="flex min-w-0 flex-col gap-0.5">
+                        <h2 className="line-clamp-2 text-sm leading-5 font-bold text-primary sm:text-base sm:leading-6">
                           {category.name[locale]}
                         </h2>
-                        <span className="text-xs leading-4 text-muted-foreground">
+                        <span className="hidden text-xs leading-4 text-muted-foreground sm:inline">
                           {category.productCount}{" "}
                           {isAr ? "منتج" : "products"}
                         </span>
                       </div>
-                      <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-secondary text-primary transition-colors group-hover:bg-primary group-hover:text-primary-foreground">
-                        <ArrowLeft className="size-4 ltr:rotate-180" />
+                      <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-secondary text-primary transition-colors group-hover:bg-primary group-hover:text-primary-foreground sm:size-9">
+                        <ArrowLeft className="size-3.5 sm:size-4 ltr:rotate-180" />
                       </span>
                     </div>
                   </Card>

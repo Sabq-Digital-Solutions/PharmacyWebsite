@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import Image from "next/image";
+import { useSession } from "next-auth/react";
 import {
   Bell,
   FileText,
@@ -28,6 +29,8 @@ export function SiteHeader() {
   const tn = useTranslations("nav");
   const router = useRouter();
   const pathname = usePathname();
+  const { status } = useSession();
+  const isAuthenticated = status === "authenticated";
   const { cartCount, wishlistIds, unreadNotificationsCount } = useStorefront();
   const [query, setQuery] = React.useState("");
 
@@ -257,13 +260,17 @@ export function SiteHeader() {
 
             <Button
               asChild
-              variant="ghost"
+              variant={isAuthenticated ? "secondary" : "ghost"}
               size="sm"
-              className="h-10 gap-2 px-3 text-sm font-medium text-foreground hover:bg-secondary hover:text-primary"
+              className={`h-10 gap-2 px-3 text-sm font-medium ${
+                isAuthenticated
+                  ? "border border-border text-primary hover:bg-secondary/80"
+                  : "text-foreground hover:bg-secondary hover:text-primary"
+              }`}
             >
-              <Link href="/account">
+              <Link href={isAuthenticated ? "/account" : "/auth/sign-in"}>
                 <User className="size-4.5" />
-                <span>{tc("myAccount")}</span>
+                <span>{isAuthenticated ? tc("myAccount") : tc("signIn")}</span>
               </Link>
             </Button>
 

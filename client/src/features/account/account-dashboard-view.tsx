@@ -1,13 +1,17 @@
 "use client";
 
 import * as React from "react";
-import { signOut } from "next-auth/react";
+import { useSearchParams } from "next/navigation";
+import { signOut, useSession } from "next-auth/react";
 import {
   ArrowLeft,
+  ArrowRight,
   Bell,
+  ChevronLeft,
   Clock,
   Eye,
   EyeOff,
+  FileText,
   LayoutGrid,
   Lock,
   LogOut,
@@ -17,13 +21,15 @@ import {
   Pencil,
   Play,
   Plus,
+  Settings,
+  ShieldCheck,
   Trash2,
   Truck,
   User,
 } from "lucide-react";
 import { useLocale } from "next-intl";
 import { toast } from "sonner";
-import { Link } from "@/i18n/navigation";
+import { Link, useRouter } from "@/i18n/navigation";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
@@ -31,6 +37,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import {
   Select,
@@ -65,6 +72,9 @@ const FREQ_OPTIONS = [
 export function AccountDashboardView() {
   const locale = useLocale() as Locale;
   const isAr = locale === "ar";
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const { status } = useSession();
   const {
     orders,
     addresses,
@@ -79,7 +89,21 @@ export function AccountDashboardView() {
     deleteReminder,
   } = useStorefront();
 
-  const [activeTab, setActiveTab] = React.useState<AccountTab>("overview");
+  const tabParam = searchParams.get("tab") as AccountTab | null;
+  const validTabs: AccountTab[] = [
+    "overview",
+    "profile",
+    "addresses",
+    "reminders",
+    "security",
+  ];
+  const initialTab: AccountTab =
+    tabParam && validTabs.includes(tabParam) ? tabParam : "overview";
+
+  const [activeTab, setActiveTab] = React.useState<AccountTab>(initialTab);
+  const [mobileMenuOpen, setMobileMenuOpen] = React.useState<boolean>(
+    !(tabParam && validTabs.includes(tabParam))
+  );
   const [profileName, setProfileName] = React.useState(SEED_DEMO_USER.name);
   const [profilePhone, setProfilePhone] = React.useState(SEED_DEMO_USER.phone);
 
@@ -115,6 +139,12 @@ export function AccountDashboardView() {
 
   const [logoutOpen, setLogoutOpen] = React.useState(false);
 
+  React.useEffect(() => {
+    if (status === "unauthenticated") {
+      router.replace("/auth/sign-in");
+    }
+  }, [status, router]);
+
   const defaultAddr = addresses.find((a) => a.isDefault) ?? addresses[0];
   const activeOrdersCount = orders.filter(
     (o) => !["delivered", "cancelled", "rejected"].includes(o.status)
@@ -141,6 +171,27 @@ export function AccountDashboardView() {
 
   const activeTitle =
     navItems.find((i) => i.id === activeTab)?.[isAr ? "ar" : "en"] ?? "";
+
+  if (status === "loading" || status === "unauthenticated") {
+    return (
+      <div className="mx-auto max-w-330 px-4 py-10 sm:px-8">
+        <Card className="mx-auto max-w-md items-center gap-4 rounded-2xl border border-border bg-card p-8 text-center">
+          <Skeleton className="size-12 rounded-full" />
+          <div className="flex w-full flex-col items-center gap-2">
+            <Skeleton className="h-5 w-48" />
+            <Skeleton className="h-4 w-64" />
+          </div>
+          {status === "unauthenticated" ? (
+            <Button asChild className="mt-2 w-full font-semibold">
+              <Link href="/auth/sign-in">
+                {isAr ? "الانتقال إلى تسجيل الدخول" : "Go to Sign In"}
+              </Link>
+            </Button>
+          ) : null}
+        </Card>
+      </div>
+    );
+  }
 
   const openAddAddress = () => {
     setEditingAddrId(null);
@@ -266,10 +317,262 @@ export function AccountDashboardView() {
         ]}
       />
 
-      {/* Exact 3 + 9 Sidebar Layout matching Figma 1:21941 */}
-      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
-        {/* Sidebar Card (3 cols start) */}
-        <Card className="gap-4 rounded-xl border border-border bg-card p-5 lg:col-span-3">
+      {/* Mobile Account Hub Menu (< lg) matching Figma 1:43747 (mob_account.png) */}
+      {mobileMenuOpen ? (
+        <div className="flex flex-col gap-4 lg:hidden">
+          <Card className="flex-row items-center gap-3.5 rounded-2xl border border-border bg-card p-4">
+            <Avatar className="size-13 shrink-0">
+              <AvatarFallback className="bg-secondary text-base font-bold text-primary">
+                {isAr ? "أ م" : "AM"}
+              </AvatarFallback>
+            </Avatar>
+            <div className="min-w-0 flex-1">
+              <p className="text-xs text-muted-foreground">
+                {isAr ? "مرحبًا بك" : "Welcome back"}
+              </p>
+              <p className="truncate text-base font-bold text-primary">
+                {profileName}
+              </p>
+              <p className="font-mono text-xs text-muted-foreground">
+                {profilePhone}
+              </p>
+            </div>
+          </Card>
+
+          {/* Group 1: Profile, Addresses, Orders */}
+          <Card className="gap-0 divide-y divide-border overflow-hidden rounded-2xl border border-border bg-card p-0">
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={() => {
+                setActiveTab("profile");
+                setMobileMenuOpen(false);
+              }}
+              className="h-auto w-full justify-between rounded-none px-4 py-3.5 text-start hover:bg-secondary/60"
+            >
+              <span className="flex items-center gap-3">
+                <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-secondary text-primary">
+                  <User className="size-4.5" />
+                </span>
+                <span className="flex flex-col">
+                  <span className="text-sm font-bold text-primary">
+                    {isAr ? "الملف الشخصي" : "Profile Information"}
+                  </span>
+                  <span className="text-[11px] font-normal text-muted-foreground">
+                    {isAr
+                      ? "الاسم، الموبايل، البريد الإلكتروني"
+                      : "Name, mobile, email"}
+                  </span>
+                </span>
+              </span>
+              <ChevronLeft className="size-4 shrink-0 text-muted-foreground ltr:rotate-180" />
+            </Button>
+
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={() => {
+                setActiveTab("addresses");
+                setMobileMenuOpen(false);
+              }}
+              className="h-auto w-full justify-between rounded-none px-4 py-3.5 text-start hover:bg-secondary/60"
+            >
+              <span className="flex items-center gap-3">
+                <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-secondary text-primary">
+                  <MapPin className="size-4.5" />
+                </span>
+                <span className="flex flex-col">
+                  <span className="text-sm font-bold text-primary">
+                    {isAr ? "عناويني" : "Saved Addresses"}
+                  </span>
+                  <span className="text-[11px] font-normal text-muted-foreground">
+                    {isAr
+                      ? "عناوين التوصيل داخل السويس"
+                      : "Delivery addresses in Suez"}
+                  </span>
+                </span>
+              </span>
+              <span className="flex items-center gap-2">
+                <Badge variant="secondary" className="font-mono text-xs text-primary">
+                  {addresses.length}
+                </Badge>
+                <ChevronLeft className="size-4 shrink-0 text-muted-foreground ltr:rotate-180" />
+              </span>
+            </Button>
+
+            <Button
+              asChild
+              variant="ghost"
+              className="h-auto w-full justify-between rounded-none px-4 py-3.5 text-start hover:bg-secondary/60"
+            >
+              <Link href="/orders">
+                <span className="flex items-center gap-3">
+                  <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-secondary text-primary">
+                    <Package className="size-4.5" />
+                  </span>
+                  <span className="flex flex-col">
+                    <span className="text-sm font-bold text-primary">
+                      {isAr ? "طلباتي" : "My Orders"}
+                    </span>
+                    <span className="text-[11px] font-normal text-muted-foreground">
+                      {isAr
+                        ? "متابعة الطلبات الحالية والسابقة"
+                        : "Track active & past orders"}
+                    </span>
+                  </span>
+                </span>
+                <span className="flex items-center gap-2">
+                  <Badge variant="secondary" className="font-mono text-xs text-primary">
+                    {orders.length}
+                  </Badge>
+                  <ChevronLeft className="size-4 shrink-0 text-muted-foreground ltr:rotate-180" />
+                </span>
+              </Link>
+            </Button>
+          </Card>
+
+          {/* Group 2: Prescriptions, Insurance, Medication Reminders */}
+          <Card className="gap-0 divide-y divide-border overflow-hidden rounded-2xl border border-border bg-card p-0">
+            <Button
+              asChild
+              variant="ghost"
+              className="h-auto w-full justify-between rounded-none px-4 py-3.5 text-start hover:bg-secondary/60"
+            >
+              <Link href="/services/prescription">
+                <span className="flex items-center gap-3">
+                  <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-secondary text-primary">
+                    <FileText className="size-4.5" />
+                  </span>
+                  <span className="flex flex-col">
+                    <span className="text-sm font-bold text-primary">
+                      {isAr ? "طلبات الروشتات" : "Prescription Requests"}
+                    </span>
+                    <span className="text-[11px] font-normal text-muted-foreground">
+                      {isAr ? "متابعة مراجعة الصيدلي" : "Track pharmacist reviews"}
+                    </span>
+                  </span>
+                </span>
+                <ChevronLeft className="size-4 shrink-0 text-muted-foreground ltr:rotate-180" />
+              </Link>
+            </Button>
+
+            <Button
+              asChild
+              variant="ghost"
+              className="h-auto w-full justify-between rounded-none px-4 py-3.5 text-start hover:bg-secondary/60"
+            >
+              <Link href="/services/insurance">
+                <span className="flex items-center gap-3">
+                  <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-secondary text-primary">
+                    <ShieldCheck className="size-4.5" />
+                  </span>
+                  <span className="flex flex-col">
+                    <span className="text-sm font-bold text-primary">
+                      {isAr ? "طلبات التأمين الطبي" : "Insurance Requests"}
+                    </span>
+                    <span className="text-[11px] font-normal text-muted-foreground">
+                      {isAr ? "حالة الموافقات الطبية" : "Medical approval status"}
+                    </span>
+                  </span>
+                </span>
+                <ChevronLeft className="size-4 shrink-0 text-muted-foreground ltr:rotate-180" />
+              </Link>
+            </Button>
+
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={() => {
+                setActiveTab("reminders");
+                setMobileMenuOpen(false);
+              }}
+              className="h-auto w-full justify-between rounded-none px-4 py-3.5 text-start hover:bg-secondary/60"
+            >
+              <span className="flex items-center gap-3">
+                <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-secondary text-primary">
+                  <Clock className="size-4.5" />
+                </span>
+                <span className="flex flex-col">
+                  <span className="text-sm font-bold text-primary">
+                    {isAr ? "تذكيرات الأدوية" : "Medication Reminders"}
+                  </span>
+                  <span className="text-[11px] font-normal text-muted-foreground">
+                    {isAr ? "جدول الجرعات والمواعيد" : "Dosage schedules & alerts"}
+                  </span>
+                </span>
+              </span>
+              <ChevronLeft className="size-4 shrink-0 text-muted-foreground ltr:rotate-180" />
+            </Button>
+          </Card>
+
+          {/* Group 3: Account Security & Sign Out */}
+          <Card className="gap-0 divide-y divide-border overflow-hidden rounded-2xl border border-border bg-card p-0">
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={() => {
+                setActiveTab("security");
+                setMobileMenuOpen(false);
+              }}
+              className="h-auto w-full justify-between rounded-none px-4 py-3.5 text-start hover:bg-secondary/60"
+            >
+              <span className="flex items-center gap-3">
+                <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-secondary text-primary">
+                  <Settings className="size-4.5" />
+                </span>
+                <span className="flex flex-col">
+                  <span className="text-sm font-bold text-primary">
+                    {isAr ? "إعدادات وأمان الحساب" : "Account Settings & Security"}
+                  </span>
+                  <span className="text-[11px] font-normal text-muted-foreground">
+                    {isAr ? "كلمة المرور، الجلسة، الأمان" : "Password, session, security"}
+                  </span>
+                </span>
+              </span>
+              <ChevronLeft className="size-4 shrink-0 text-muted-foreground ltr:rotate-180" />
+            </Button>
+
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={() => setLogoutOpen(true)}
+              className="h-auto w-full justify-between rounded-none px-4 py-3.5 text-start text-destructive hover:bg-destructive-soft hover:text-destructive-soft-foreground"
+            >
+              <span className="flex items-center gap-3">
+                <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-destructive-soft text-destructive">
+                  <LogOut className="size-4.5" />
+                </span>
+                <span className="text-sm font-bold">
+                  {isAr ? "تسجيل الخروج" : "Sign Out"}
+                </span>
+              </span>
+              <ChevronLeft className="size-4 shrink-0 ltr:rotate-180" />
+            </Button>
+          </Card>
+        </div>
+      ) : (
+        <div className="mb-4 lg:hidden">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => setMobileMenuOpen(true)}
+            className="gap-1.5 font-semibold text-primary"
+          >
+            <ArrowRight className="size-4 ltr:rotate-180" />
+            <span>{isAr ? "العودة إلى قائمة حسابي" : "Back to Account Menu"}</span>
+          </Button>
+        </div>
+      )}
+
+      {/* Exact 3 + 9 Sidebar Layout matching Figma 1:21941 (Desktop always visible; Mobile visible when a sub-tab is open) */}
+      <div
+        className={`grid-cols-1 items-start gap-6 lg:grid lg:grid-cols-12 ${
+          mobileMenuOpen ? "hidden" : "grid"
+        }`}
+      >
+        {/* Sidebar Card (Desktop >= lg only, since Mobile uses the Hub menu above) */}
+        <Card className="hidden gap-4 rounded-xl border border-border bg-card p-5 lg:col-span-3 lg:flex">
           <div className="flex items-center gap-3 pb-2">
             <Avatar className="size-11">
               <AvatarFallback className="bg-secondary font-bold text-primary">
@@ -1255,7 +1558,15 @@ export function AccountDashboardView() {
             </Button>
             <Button
               variant="destructive"
-              onClick={() => signOut({ callbackUrl: "/" })}
+              onClick={async () => {
+                setLogoutOpen(false);
+                await signOut({ redirect: false });
+                toast.success(
+                  isAr ? "تم تسجيل الخروج بنجاح" : "Signed out successfully"
+                );
+                router.replace("/auth/sign-in");
+                router.refresh();
+              }}
             >
               {isAr ? "تسجيل الخروج" : "Sign Out"}
             </Button>

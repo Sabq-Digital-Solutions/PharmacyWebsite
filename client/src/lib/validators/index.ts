@@ -8,7 +8,16 @@ import { z } from "zod";
 export const egyptianPhoneRegex = /^01[0125][0-9]{8}$/;
 
 export const signInSchema = z.object({
-  email: z.string().trim().min(1, "required").email("invalidEmail"),
+  email: z
+    .string()
+    .trim()
+    .min(1, "required")
+    .refine(
+      (val) =>
+        egyptianPhoneRegex.test(val) ||
+        z.string().email().safeParse(val).success,
+      "invalidEmail"
+    ),
   password: z.string().min(8, "passwordMin"),
 });
 
@@ -16,7 +25,13 @@ export const registerSchema = z
   .object({
     fullName: z.string().trim().min(3, "minLength"),
     phone: z.string().trim().regex(egyptianPhoneRegex, "invalidPhone"),
-    email: z.string().trim().min(1, "required").email("invalidEmail"),
+    email: z
+      .string()
+      .trim()
+      .refine(
+        (val) => val === "" || z.string().email().safeParse(val).success,
+        "invalidEmail"
+      ),
     password: z.string().min(8, "passwordMin"),
     confirmPassword: z.string().min(8, "passwordMin"),
   })

@@ -1,5 +1,6 @@
 "use client";
 
+import { useSession } from "next-auth/react";
 import {
   Headset,
   Home,
@@ -16,6 +17,8 @@ export function MobileBottomNav() {
   const tc = useTranslations("common");
   const tn = useTranslations("nav");
   const pathname = usePathname();
+  const { status } = useSession();
+  const isAuthenticated = status === "authenticated";
   const { cartCount } = useStorefront();
 
   const items = [
@@ -23,7 +26,13 @@ export function MobileBottomNav() {
     { href: "/categories", label: tn("categoriesShort"), icon: LayoutGrid, match: (p: string) => p.startsWith("/categories") },
     { href: "/cart", label: tc("cart"), icon: ShoppingCart, match: (p: string) => p.startsWith("/cart"), badge: cartCount },
     { href: "/services", label: tc("assistant"), icon: Headset, match: (p: string) => p.startsWith("/services") },
-    { href: "/account", label: tc("myAccount"), icon: User, match: (p: string) => p.startsWith("/account") || p.startsWith("/orders") },
+    {
+      href: isAuthenticated ? "/account" : "/auth/sign-in",
+      label: isAuthenticated ? tc("myAccount") : tc("signInShort"),
+      icon: User,
+      match: (p: string) =>
+        p.startsWith("/account") || p.startsWith("/orders") || p.startsWith("/auth"),
+    },
   ];
 
   return (
@@ -46,7 +55,7 @@ export function MobileBottomNav() {
               }`}
             >
               <span
-                className={`relative flex size-7 items-center justify-center rounded-full ${
+                className={`relative flex h-8 w-14 items-center justify-center rounded-full transition-colors ${
                   active ? "bg-secondary text-primary" : ""
                 }`}
               >
@@ -54,13 +63,13 @@ export function MobileBottomNav() {
                 {typeof item.badge === "number" && item.badge > 0 ? (
                   <Badge
                     variant="accent"
-                    className="absolute -top-1.5 -inset-e-2.5 h-4.5 min-w-4.5 justify-center px-1 text-[10px] leading-none font-bold"
+                    className="absolute -top-0.5 inset-e-2 h-4.5 min-w-4.5 justify-center px-1 text-[10px] leading-none font-bold"
                   >
                     {item.badge}
                   </Badge>
                 ) : null}
               </span>
-              <span className="truncate">{item.label}</span>
+              <span className={`truncate ${active ? "font-bold" : ""}`}>{item.label}</span>
             </Link>
           );
         })}

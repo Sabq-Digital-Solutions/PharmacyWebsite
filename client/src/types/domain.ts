@@ -78,6 +78,7 @@ export interface InsurancePartner {
   name: LocalizedText;
   subtitle?: LocalizedText;
   type: "insurance" | "corporate";
+  logoUrl: string;
 }
 
 export interface CustomerReview {

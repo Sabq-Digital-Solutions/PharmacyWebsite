@@ -3,6 +3,7 @@
 import * as React from "react";
 import Image from "next/image";
 import {
+  ArrowLeft,
   ArrowRight,
   CheckCircle2,
   ClipboardCheck,
@@ -114,7 +115,18 @@ export function CartView() {
           actionHref="/categories"
         />
       ) : (
-        <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
+        <>
+          {/* Mobile Suez Delivery Notice matching mob_cart.png */}
+          <div className="mb-4 flex items-start gap-2.5 rounded-xl border border-border bg-card px-4 py-3 text-xs leading-5 text-primary lg:hidden">
+            <Truck className="mt-0.5 size-4 shrink-0 text-primary" />
+            <span>
+              {isAr
+                ? "التوصيل متاح داخل مدينة السويس فقط — الدفع عند الاستلام أو ببطاقة فيزا"
+                : "Delivery inside Suez City only — Cash on Delivery or Visa card"}
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
           {/* Cart Item Cards (8 cols start) */}
           <div className="flex flex-col gap-4 lg:col-span-8">
             {enrichedItems.map(({ product, quantity, prescriptionUploaded }) => {
@@ -376,6 +388,22 @@ export function CartView() {
             </Card>
           </aside>
         </div>
+
+          {/* Mobile Sticky Checkout Bar above Bottom Nav matching mob_cart.png */}
+          <div className="sticky bottom-16 z-30 -mx-4 mt-6 border-t border-border bg-card/95 px-4 py-3 backdrop-blur-md sm:-mx-8 sm:px-8 lg:hidden">
+            <Button
+              asChild
+              variant="default"
+              size="lg"
+              className="h-12 w-full gap-2 font-bold"
+            >
+              <Link href="/checkout">
+                <span>{isAr ? "متابعة الطلب" : "Proceed to Checkout"}</span>
+                <ArrowLeft className="size-4 ltr:rotate-180" />
+              </Link>
+            </Button>
+          </div>
+        </>
       )}
 
       {/* Remove Item Confirmation Dialog */}

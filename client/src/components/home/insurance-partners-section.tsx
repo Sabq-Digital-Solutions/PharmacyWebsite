@@ -1,6 +1,7 @@
 "use client";
 
-import { Building2, ShieldCheck } from "lucide-react";
+import Image from "next/image";
+import { ShieldCheck } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { Button } from "@/components/ui/button";
@@ -40,33 +41,32 @@ export function InsurancePartnersSection() {
         </div>
 
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:gap-4">
-          {SEED_INSURANCE_PARTNERS.map((partner) => {
-            const isCorporate = partner.type === "corporate";
-            return (
-              <div
-                key={partner.id}
-                className="flex items-center gap-3 rounded-lg border border-border bg-card p-4 transition-colors hover:border-info hover:bg-secondary/40"
-              >
-                <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-secondary text-primary">
-                  {isCorporate ? (
-                    <Building2 className="size-5 text-info" />
-                  ) : (
-                    <ShieldCheck className="size-5 text-primary" />
-                  )}
+          {SEED_INSURANCE_PARTNERS.map((partner) => (
+            <div
+              key={partner.id}
+              className="flex items-center gap-3.5 rounded-xl border border-border bg-card p-4 transition-colors hover:border-info hover:bg-secondary/40"
+            >
+              <span className="relative size-11 shrink-0 overflow-hidden rounded-lg">
+                <Image
+                  src={partner.logoUrl}
+                  alt={partner.name[locale]}
+                  fill
+                  sizes="44px"
+                  className="object-contain"
+                />
+              </span>
+              <div className="flex min-w-0 flex-col gap-0.5">
+                <span className="truncate text-sm leading-5 font-bold text-primary">
+                  {partner.name[locale]}
                 </span>
-                <div className="flex min-w-0 flex-col gap-0.5">
-                  <span className="truncate text-sm leading-5 font-bold text-foreground">
-                    {partner.name[locale]}
-                  </span>
-                  <span className="truncate text-xs leading-4 text-muted-foreground">
-                    {partner.subtitle
-                      ? partner.subtitle[locale]
-                      : partner.name.en}
-                  </span>
-                </div>
+                <span className="truncate text-xs leading-4 text-muted-foreground">
+                  {partner.subtitle
+                    ? partner.subtitle[locale]
+                    : partner.name.en}
+                </span>
               </div>
-            );
-          })}
+            </div>
+          ))}
         </div>
       </div>
     </section>

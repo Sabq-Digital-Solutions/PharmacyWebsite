@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { useSession } from "next-auth/react";
 import { Camera, MapPin, Share2, Truck } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
@@ -14,6 +15,8 @@ export function SiteFooter() {
   const tc = useTranslations("common");
   const locale = useLocale();
   const isAr = locale === "ar";
+  const { status } = useSession();
+  const isAuthenticated = status === "authenticated";
 
   const quickLinks = [
     { href: "/", label: tn("home") },
@@ -23,12 +26,19 @@ export function SiteFooter() {
     { href: "/services", label: tn("services") },
   ];
 
-  const accountLinks = [
-    { href: "/account", label: tc("myAccount") },
-    { href: "/orders", label: tn("myOrders") },
-    { href: "/wishlist", label: tc("wishlist") },
-    { href: "/track-order", label: isAr ? "تتبع الطلب" : "Track Order" },
-  ];
+  const accountLinks = isAuthenticated
+    ? [
+        { href: "/account", label: tc("myAccount") },
+        { href: "/orders", label: tn("myOrders") },
+        { href: "/wishlist", label: tc("wishlist") },
+        { href: "/track-order", label: isAr ? "تتبع الطلب" : "Track Order" },
+      ]
+    : [
+        { href: "/auth/sign-in", label: tc("signIn") },
+        { href: "/auth/register", label: tc("createAccount") },
+        { href: "/wishlist", label: tc("wishlist") },
+        { href: "/track-order", label: isAr ? "تتبع الطلب" : "Track Order" },
+      ];
 
   const supportLinks = [
     { href: "/contact", label: tn("contactUs") },

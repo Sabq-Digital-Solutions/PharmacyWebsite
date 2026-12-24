@@ -733,14 +733,14 @@ export const SEED_OFFERS: Offer[] = [
 ];
 
 export const SEED_INSURANCE_PARTNERS: InsurancePartner[] = [
-  { id: "ins-axa", slug: "axa", name: { ar: "أكسا", en: "AXA" }, type: "insurance" },
-  { id: "ins-nextcare", slug: "nextcare", name: { ar: "نيكست كير", en: "NextCare" }, type: "insurance" },
-  { id: "ins-sehaone", slug: "sehaone", name: { ar: "صحة وان", en: "SehaOne" }, type: "insurance" },
-  { id: "corp-nasr", slug: "nasr-petroleum", name: { ar: "النصر للبترول", en: "Al-Nasr Petroleum" }, subtitle: { ar: "تعاقد شركات", en: "Corporate Contract" }, type: "corporate" },
-  { id: "corp-pipelines", slug: "pipelines-petroleum", name: { ar: "الأنابيب للبترول", en: "Petroleum Pipelines" }, subtitle: { ar: "تعاقد شركات", en: "Corporate Contract" }, type: "corporate" },
-  { id: "ins-metlife", slug: "metlife", name: { ar: "ميتلايف", en: "MetLife" }, type: "insurance" },
-  { id: "ins-dms", slug: "dms", name: { ar: "دي إم إس", en: "DMS" }, type: "insurance" },
-  { id: "ins-medright", slug: "medright", name: { ar: "ميدرايت", en: "MedRight" }, type: "insurance" },
+  { id: "ins-axa", slug: "axa", name: { ar: "أكسا", en: "AXA" }, type: "insurance", logoUrl: "/images/partner-axa.webp" },
+  { id: "ins-nextcare", slug: "nextcare", name: { ar: "نيكست كير", en: "NextCare" }, type: "insurance", logoUrl: "/images/partner-nextcare.webp" },
+  { id: "ins-sehaone", slug: "sehaone", name: { ar: "صحة وان", en: "SehaOne" }, type: "insurance", logoUrl: "/images/partner-sehaone.webp" },
+  { id: "corp-nasr", slug: "nasr-petroleum", name: { ar: "النصر للبترول", en: "Al-Nasr Petroleum" }, subtitle: { ar: "تعاقد شركات", en: "Corporate Contract" }, type: "corporate", logoUrl: "/images/partner-nasr-petroleum.webp" },
+  { id: "corp-pipelines", slug: "pipelines-petroleum", name: { ar: "الأنابيب للبترول", en: "Petroleum Pipelines" }, subtitle: { ar: "تعاقد شركات", en: "Corporate Contract" }, type: "corporate", logoUrl: "/images/partner-pipelines.webp" },
+  { id: "ins-metlife", slug: "metlife", name: { ar: "ميتلايف", en: "MetLife" }, type: "insurance", logoUrl: "/images/partner-metlife.webp" },
+  { id: "ins-dms", slug: "dms", name: { ar: "دي إم إس", en: "DMS" }, type: "insurance", logoUrl: "/images/partner-dms.webp" },
+  { id: "ins-medright", slug: "medright", name: { ar: "ميدرايت", en: "MedRight" }, type: "insurance", logoUrl: "/images/partner-medright.webp" },
 ];
 
 export const SEED_REVIEWS: CustomerReview[] = [

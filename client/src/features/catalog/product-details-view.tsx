@@ -158,6 +158,12 @@ export function ProductDetailsView({ product }: { product: Product }) {
               <Heart className={`size-4 ${isWished ? "fill-current" : ""}`} />
             </Button>
 
+            {gallery.length > 1 ? (
+              <span className="absolute bottom-4 inset-s-4 rounded-full bg-card/95 px-2.5 py-1 font-mono text-xs font-semibold text-primary shadow-sm">
+                {gallery.indexOf(activeImage) + 1} / {gallery.length}
+              </span>
+            ) : null}
+
             <Button
               type="button"
               variant="secondary"
@@ -231,15 +237,20 @@ export function ProductDetailsView({ product }: { product: Product }) {
             </h1>
           </div>
 
-          <div className="flex items-baseline gap-3">
-            <span className="text-3xl font-bold text-primary tabular-nums">
-              {product.price.toFixed(2)} {tc("currency")}
-            </span>
-            {product.originalPrice && product.originalPrice > product.price ? (
-              <span className="text-base text-subtle-foreground line-through tabular-nums">
-                {product.originalPrice.toFixed(2)} {tc("currency")}
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-baseline gap-3">
+              <span className="text-3xl font-bold text-primary tabular-nums">
+                {product.price.toFixed(2)} {tc("currency")}
               </span>
-            ) : null}
+              {product.originalPrice && product.originalPrice > product.price ? (
+                <span className="text-base text-subtle-foreground line-through tabular-nums">
+                  {product.originalPrice.toFixed(2)} {tc("currency")}
+                </span>
+              ) : null}
+            </div>
+            <span className="text-xs font-medium text-muted-foreground sm:hidden">
+              {isAr ? "التوصيل داخل السويس" : "Delivery in Suez"}
+            </span>
           </div>
 
           {/* Specs Card */}
@@ -299,13 +310,13 @@ export function ProductDetailsView({ product }: { product: Product }) {
             </div>
           ) : null}
 
-          {/* Quantity + CTA */}
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-            <div className="flex items-center gap-2">
-              <span className="text-sm font-medium text-muted-foreground">
-                {isAr ? "الكمية:" : "Qty:"}
+          {/* Quantity + CTA (framed card on mobile matching mob_product.png) */}
+          <div className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4 sm:flex-row sm:items-center lg:rounded-none lg:border-0 lg:bg-transparent lg:p-0">
+            <div className="flex items-center justify-between gap-2 sm:justify-start">
+              <span className="text-sm font-semibold text-foreground sm:font-medium sm:text-muted-foreground">
+                {isAr ? "الكمية" : "Quantity"}
               </span>
-              <div className="inline-flex items-center rounded-md border border-border bg-card">
+              <div className="inline-flex items-center rounded-md border border-border bg-background lg:bg-card">
                 <Button
                   type="button"
                   variant="ghost"
@@ -444,9 +455,13 @@ export function ProductDetailsView({ product }: { product: Product }) {
             </Link>
           </Button>
         </div>
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="flex snap-x snap-mandatory gap-3 overflow-x-auto pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:grid sm:grid-cols-2 sm:gap-4 sm:overflow-visible sm:pb-0 lg:grid-cols-4">
           {related.map((item) => (
-            <ProductCard key={item.id} product={item} />
+            <ProductCard
+              key={item.id}
+              product={item}
+              className="w-[72%] shrink-0 snap-start sm:w-auto"
+            />
           ))}
         </div>
       </section>

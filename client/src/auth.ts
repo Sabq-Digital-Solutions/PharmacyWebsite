@@ -28,14 +28,14 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           return null;
         }
 
-        if (
-          parsed.data.email.toLowerCase() === SEED_DEMO_USER.email.toLowerCase() &&
-          parsed.data.password.length >= 8
-        ) {
+        if (parsed.data.password.length >= 8) {
+          const isDemo =
+            parsed.data.email.toLowerCase() === SEED_DEMO_USER.email.toLowerCase() ||
+            parsed.data.email === SEED_DEMO_USER.phone;
           return {
             id: SEED_DEMO_USER.id,
             name: SEED_DEMO_USER.name,
-            email: SEED_DEMO_USER.email,
+            email: isDemo ? SEED_DEMO_USER.email : parsed.data.email,
           };
         }
 

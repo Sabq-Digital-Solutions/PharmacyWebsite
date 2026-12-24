@@ -1,0 +1,240 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  /* Fonts (IBM Plex Sans Arabic primary + Inter secondary/Latin) */
+  --font-sans: var(--font-ibm-plex-sans-arabic), var(--font-inter), "IBM Plex Sans Arabic", "Inter", system-ui, sans-serif;
+  --font-heading: var(--font-ibm-plex-sans-arabic), var(--font-inter), "IBM Plex Sans Arabic", "Inter", system-ui, sans-serif;
+  --font-mono: var(--font-inter), ui-monospace, SFMono-Regular, monospace;
+
+  /* Core Shadcn Semantic Colors */
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary-hover: var(--primary-hover);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-subtle-foreground: var(--subtle-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent-hover: var(--accent-hover);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-destructive-soft: var(--destructive-soft);
+  --color-destructive-soft-foreground: var(--destructive-soft-foreground);
+
+  /* Al-Omran Pharmacy Extended Semantic Status Colors */
+  --color-info: var(--info);
+  --color-info-foreground: var(--info-foreground);
+  --color-info-soft: var(--info-soft);
+  --color-info-border: var(--info-border);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-success-soft: var(--success-soft);
+  --color-success-soft-foreground: var(--success-soft-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-warning-soft: var(--warning-soft);
+  --color-warning-soft-foreground: var(--warning-soft-foreground);
+
+  /* Structural Surface Tokens */
+  --color-surface: var(--card);
+  --color-surface-subtle: var(--background);
+  --color-header: var(--header-bg);
+  --color-footer: var(--footer-bg);
+  --color-footer-foreground: var(--footer-foreground);
+  --color-brand-navy: var(--brand-navy);
+  --color-brand-blue: var(--brand-blue);
+  --color-brand-orange: var(--brand-orange);
+
+  /* Borders, Inputs, Focus Ring */
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-ring-glow: var(--ring-glow);
+
+  /* Sidebar Tokens */
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+
+  /* Exact Figma Radii (4 / 8 / 12 / 16px) */
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --radius-2xl: 20px;
+  --radius-3xl: 24px;
+  --radius-4xl: 9999px;
+
+  /* Exact Figma Shadows */
+  --shadow-focus: 0px 0px 0px 2px var(--ring-glow);
+  --shadow-elevated: 0px 10px 15px -3px rgba(0, 0, 0, 0.1), 0px 4px 6px -4px rgba(0, 0, 0, 0.1);
+}
+
+:root {
+  /* Light Mode — Extracted Directly from Al-Omran Pharmacy Figma */
+  --background: #f7fafc;
+  --foreground: #1a1c1f;
+  --card: #ffffff;
+  --card-foreground: #1a1c1f;
+  --popover: #ffffff;
+  --popover-foreground: #1a1c1f;
+
+  --brand-navy: #123b70;
+  --brand-blue: #2878b9;
+  --brand-orange: #f28c28;
+
+  --primary: #123b70;
+  --primary-foreground: #ffffff;
+  --primary-hover: #003256;
+
+  --secondary: #eaf2f8;
+  --secondary-foreground: #123b70;
+
+  --muted: #eaf2f8;
+  --muted-foreground: #43474f;
+  --subtle-foreground: #6b7280;
+
+  --accent: #f28c28;
+  --accent-foreground: #ffffff;
+  --accent-hover: #d97706;
+
+  --info: #2878b9;
+  --info-foreground: #ffffff;
+  --info-soft: #eaf2f8;
+  --info-border: #d6e3ff;
+
+  --success: #1b7a43;
+  --success-foreground: #ffffff;
+  --success-soft: #e6f4ec;
+  --success-soft-foreground: #0a3d1f;
+
+  --warning: #b45309;
+  --warning-foreground: #ffffff;
+  --warning-soft: #fef3c7;
+  --warning-soft-foreground: #451a03;
+
+  --destructive: #ba1a1a;
+  --destructive-foreground: #ffffff;
+  --destructive-soft: #ffdad6;
+  --destructive-soft-foreground: #410002;
+
+  --border: #d5dfeb;
+  --input: #d5dfeb;
+  --ring: #2878b9;
+  --ring-glow: #eaf2f8;
+
+  --header-bg: #123b70;
+  --footer-bg: #0c2648;
+  --footer-foreground: #d6e3ff;
+
+  --radius: 0.75rem;
+
+  --sidebar: #ffffff;
+  --sidebar-foreground: #1a1c1f;
+  --sidebar-primary: #123b70;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #eaf2f8;
+  --sidebar-accent-foreground: #123b70;
+  --sidebar-border: #d5dfeb;
+  --sidebar-ring: #2878b9;
+}
+
+.dark {
+  /* Dark Mode — Derived Harmoniously from Al-Omran Brand Palette */
+  --background: #0b1420;
+  --foreground: #f1f5f9;
+  --card: #111d2e;
+  --card-foreground: #f1f5f9;
+  --popover: #162438;
+  --popover-foreground: #f1f5f9;
+
+  --brand-navy: #123b70;
+  --brand-blue: #5aa3df;
+  --brand-orange: #f59e42;
+
+  --primary: #4c8fd1;
+  --primary-foreground: #07111d;
+  --primary-hover: #6aa5de;
+
+  --secondary: #182b43;
+  --secondary-foreground: #d6e3ff;
+
+  --muted: #182b43;
+  --muted-foreground: #9db0c7;
+  --subtle-foreground: #7e94ae;
+
+  --accent: #f59e42;
+  --accent-foreground: #140b02;
+  --accent-hover: #fbbf77;
+
+  --info: #5aa3df;
+  --info-foreground: #07111d;
+  --info-soft: #122a45;
+  --info-border: #21456d;
+
+  --success: #34c271;
+  --success-foreground: #051f10;
+  --success-soft: #0e2e1d;
+  --success-soft-foreground: #8ce5b2;
+
+  --warning: #f5b342;
+  --warning-foreground: #261402;
+  --warning-soft: #33230a;
+  --warning-soft-foreground: #fde0a1;
+
+  --destructive: #f06565;
+  --destructive-foreground: #240303;
+  --destructive-soft: #3b1214;
+  --destructive-soft-foreground: #ffb4ab;
+
+  --border: #22354f;
+  --input: #283f5e;
+  --ring: #5aa3df;
+  --ring-glow: #183454;
+
+  --header-bg: #08101b;
+  --footer-bg: #060d16;
+  --footer-foreground: #b8cde8;
+
+  --sidebar: #111d2e;
+  --sidebar-foreground: #f1f5f9;
+  --sidebar-primary: #4c8fd1;
+  --sidebar-primary-foreground: #07111d;
+  --sidebar-accent: #182b43;
+  --sidebar-accent-foreground: #d6e3ff;
+  --sidebar-border: #22354f;
+  --sidebar-ring: #5aa3df;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    @apply font-sans scroll-smooth;
+  }
+  body {
+    @apply bg-background text-foreground antialiased;
+  }
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+}

@@ -298,7 +298,7 @@ export function SiteHeader() {
           <div className="mx-auto flex h-13 max-w-330 items-center justify-between gap-4 px-8">
             <nav
               aria-label="Main navigation"
-              className="flex min-w-0 items-center gap-1 overflow-x-auto overflow-y-hidden py-1 scrollbar-none [&::-webkit-scrollbar]:hidden"
+              className="no-scrollbar flex min-w-0 items-center gap-1 overflow-x-auto overflow-y-hidden py-1"
             >
               <Button
                 asChild

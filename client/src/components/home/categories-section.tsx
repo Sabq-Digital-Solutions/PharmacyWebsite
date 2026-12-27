@@ -69,7 +69,7 @@ export function CategoriesSection() {
         </div>
 
         {/* Mobile Horizontal Pills (< lg) matching Figma Mobile Home */}
-        <div className="flex gap-2.5 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:hidden">
+        <div className="no-scrollbar flex gap-2.5 overflow-x-auto pb-1 lg:hidden">
           {SEED_CATEGORIES.map((category) => {
             const Icon = ICON_MAP[category.iconName] ?? Pill;
             return (

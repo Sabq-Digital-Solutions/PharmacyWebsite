@@ -39,7 +39,7 @@ export function BrandsSection() {
           </Button>
         </div>
 
-        <div className="flex gap-3 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:grid lg:grid-cols-7 lg:gap-4 lg:overflow-visible">
+        <div className="no-scrollbar flex gap-3 overflow-x-auto pb-1 lg:grid lg:grid-cols-7 lg:gap-4 lg:overflow-visible">
           {SEED_BRANDS.map((brand) => (
             <Link
               key={brand.id}

@@ -72,10 +72,10 @@ Always write Tailwind v4 canonical utilities so VS Code IntelliSense (`tailwindc
   - `leading-[24px]` → `leading-6`
   - `leading-[32px]` → `leading-8`
   - `leading-[40px]` → `leading-10`
-- **Spacing / offsets:** Use scale utilities like `-bottom-1.25` instead of `bottom-[-5px]`, `max-w-330` instead of `max-w-[1320px]`, `aspect-4/3` instead of `aspect-[4/3]`.
+- **Spacing / offsets / aspect ratios:** Use scale utilities like `-bottom-1.25` instead of `bottom-[-5px]`, `max-w-330` instead of `max-w-[1320px]`, `aspect-4/3` instead of `aspect-[4/3]`, and **`aspect-video`** instead of `aspect-16/9`.
 - **Gradients & strokes:** `bg-linear-to-*` (not `bg-gradient-to-*`), `stroke-1` / `stroke-2` (not `stroke-[1]`).
 - **Logical spacing/alignment:** Use `ms-*`, `me-*`, `ps-*`, `pe-*`, `text-start` instead of `ml-*`, `mr-*`, `pl-*`, `pr-*`, `text-left`.
-- **Hidden scrollbars:** Use `[scrollbar-width:none] [&::-webkit-scrollbar]:hidden` (stock Tailwind has no `scrollbar-none`).
+- **Hidden scrollbars:** Use **`no-scrollbar`** (provided by `@import "shadcn/tailwind.css"`, handles both `scrollbar-width: none` and `&::-webkit-scrollbar`) — NEVER `[scrollbar-width:none] [&::-webkit-scrollbar]:hidden`.
 
 # Loading UI & Empty/Error States (mandatory)
 

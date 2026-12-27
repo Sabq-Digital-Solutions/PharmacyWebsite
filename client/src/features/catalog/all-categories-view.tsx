@@ -95,7 +95,7 @@ export function AllCategoriesView() {
                   <Card className="h-full gap-0 overflow-hidden rounded-xl border border-border bg-card p-0 transition-all hover:border-info hover:shadow-md">
                     <div
                       className={`relative w-full overflow-hidden bg-secondary ${
-                        isHeroTile ? "aspect-16/9 sm:aspect-2/1 lg:h-60" : "aspect-4/3 lg:h-60"
+                        isHeroTile ? "aspect-video sm:aspect-2/1 lg:h-60" : "aspect-4/3 lg:h-60"
                       }`}
                     >
                       {category.imageUrl ? (

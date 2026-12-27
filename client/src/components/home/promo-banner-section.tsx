@@ -41,7 +41,7 @@ export function PromoBannerSection() {
           </div>
 
           {/* Image Side */}
-          <div className="relative aspect-16/9 w-full lg:col-span-6 lg:aspect-auto lg:min-h-80">
+          <div className="relative aspect-video w-full lg:col-span-6 lg:aspect-auto lg:min-h-80">
             <Image
               src="/images/promo-daily-care.webp"
               alt={t("promoTitle")}

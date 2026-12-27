@@ -115,7 +115,7 @@ export function FeaturedProductsSection() {
         {/* Horizontal Swipe on Mobile / 5-Column Grid on Desktop */}
         <div
           ref={scrollRef}
-          className="flex snap-x snap-mandatory gap-3 overflow-x-auto pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:grid lg:grid-cols-5 lg:gap-4 lg:overflow-visible lg:pb-0"
+          className="no-scrollbar flex snap-x snap-mandatory gap-3 overflow-x-auto pb-2 lg:grid lg:grid-cols-5 lg:gap-4 lg:overflow-visible lg:pb-0"
         >
           {SEED_FEATURED_PRODUCTS.map((product) => {
             const isWished = wishlistIds.includes(product.id);

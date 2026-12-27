@@ -36,7 +36,12 @@ export function EmptyStateCard({
           <Link href={actionHref}>{actionLabel}</Link>
         </Button>
       ) : actionLabel && onAction ? (
-        <Button type="button" variant="default" className="mt-1" onClick={onAction}>
+        <Button
+          type="button"
+          variant="default"
+          className="mt-1"
+          onClick={onAction}
+        >
           {actionLabel}
         </Button>
       ) : null}

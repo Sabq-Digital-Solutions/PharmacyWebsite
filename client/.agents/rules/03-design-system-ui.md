@@ -76,6 +76,7 @@ Always write Tailwind v4 canonical utilities so VS Code IntelliSense (`tailwindc
 - **Gradients & strokes:** `bg-linear-to-*` (not `bg-gradient-to-*`), `stroke-1` / `stroke-2` (not `stroke-[1]`).
 - **Logical spacing/alignment:** Use `ms-*`, `me-*`, `ps-*`, `pe-*`, `text-start` instead of `ml-*`, `mr-*`, `pl-*`, `pr-*`, `text-left`.
 - **Hidden scrollbars:** Use **`no-scrollbar`** (provided by `@import "shadcn/tailwind.css"`, handles both `scrollbar-width: none` and `&::-webkit-scrollbar`) — NEVER `[scrollbar-width:none] [&::-webkit-scrollbar]:hidden`.
+- **Shadcn `<Card>` default flex direction:** `card.tsx` includes `flex flex-col` by default. Whenever a `<Card>` is used as a horizontal row or filter bar, ALWAYS pass **`flex-row`** explicitly (e.g., `flex-row flex-wrap items-center gap-3`) — NEVER write `flex flex-wrap items-center` alone without `flex-row`, otherwise `flex-col` persists and stacks/centers children vertically.
 
 # Loading UI & Empty/Error States (mandatory)
 

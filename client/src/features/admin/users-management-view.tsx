@@ -184,8 +184,8 @@ export function AdminUsersManagementView() {
   return (
     <div className="mx-auto flex max-w-350 flex-col gap-5">
       {/* Header matching Figma 28:1849 */}
-      <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-        <div className="flex flex-col gap-1">
+      <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-start">
+        <div className="flex min-w-0 flex-1 flex-col gap-1">
           <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
             <span>{isAr ? "الرئيسية" : "Home"}</span>
             <span>›</span>
@@ -208,13 +208,13 @@ export function AdminUsersManagementView() {
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex shrink-0 flex-wrap items-center gap-2.5">
           <Button
             type="button"
             variant="outline"
             size="sm"
             onClick={() => setActiveTab("roles")}
-            className="gap-1.5 border-info text-info hover:bg-info-soft"
+            className="h-9 gap-1.5 border-info bg-card px-4 text-info hover:bg-info-soft"
           >
             <Shield className="size-4" />
             <span>{isAr ? "الأدوار والصلاحيات" : "Roles & Permissions"}</span>
@@ -224,7 +224,7 @@ export function AdminUsersManagementView() {
             variant="default"
             size="sm"
             onClick={openAddModal}
-            className="gap-1.5 font-semibold"
+            className="h-9 gap-1.5 px-4 font-semibold"
           >
             <UserPlus className="size-4" />
             <span>{isAr ? "إضافة مستخدم جديد" : "Add New User"}</span>
@@ -232,8 +232,8 @@ export function AdminUsersManagementView() {
         </div>
       </div>
 
-      {/* Sub-Tabs matching Figma 28:1849 */}
-      <div className="flex flex-wrap items-center gap-2 border-b border-border pb-3">
+      {/* Sub-Tabs matching Figma 28:1849 segmented bar */}
+      <div className="no-scrollbar flex w-fit max-w-full items-center gap-1 overflow-x-auto rounded-xl border border-border bg-card p-1">
         {(
           [
             { id: "list", ar: "قائمة المستخدمين", en: "Users Directory" },
@@ -246,7 +246,7 @@ export function AdminUsersManagementView() {
             key={tab.id}
             type="button"
             size="sm"
-            variant={activeTab === tab.id ? "default" : "outline"}
+            variant={activeTab === tab.id ? "default" : "ghost"}
             onClick={() => setActiveTab(tab.id)}
           >
             {isAr ? tab.ar : tab.en}

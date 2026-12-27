@@ -192,8 +192,8 @@ export function AdminProductsManagementView() {
   return (
     <div className="mx-auto flex max-w-350 flex-col gap-5">
       {/* Header matching Figma 28:5042 */}
-      <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-        <div className="flex flex-col gap-1">
+      <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-start">
+        <div className="flex min-w-0 flex-1 flex-col gap-1">
           <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
             <span>{isAr ? "الرئيسية" : "Home"}</span>
             <span>›</span>
@@ -216,12 +216,12 @@ export function AdminProductsManagementView() {
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex shrink-0 flex-wrap items-center gap-2.5">
           <Button
             type="button"
             variant="outline"
             size="sm"
-            className="gap-1.5"
+            className="h-9 gap-1.5 bg-card px-4"
             onClick={() => toast.success(isAr ? "تم تصدير قائمة المنتجات (CSV)" : "Products exported")}
           >
             <Download className="size-4" />
@@ -231,7 +231,7 @@ export function AdminProductsManagementView() {
             type="button"
             variant="outline"
             size="sm"
-            className="gap-1.5 border-info text-info hover:bg-info-soft"
+            className="h-9 gap-1.5 border-info bg-card px-4 text-info hover:bg-info-soft"
             onClick={() => {
               setImportStep(1);
               setImportOpen(true);
@@ -244,7 +244,7 @@ export function AdminProductsManagementView() {
             type="button"
             variant="default"
             size="sm"
-            className="gap-1.5 font-semibold"
+            className="h-9 gap-1.5 px-4 font-semibold"
             onClick={openAddProduct}
           >
             <Plus className="size-4" />
@@ -253,8 +253,8 @@ export function AdminProductsManagementView() {
         </div>
       </div>
 
-      {/* Sub-Tabs */}
-      <div className="flex flex-wrap items-center gap-2 border-b border-border pb-3">
+      {/* Sub-Tabs matching Figma 28:5042 segmented bar */}
+      <div className="no-scrollbar flex w-fit max-w-full items-center gap-1 overflow-x-auto rounded-xl border border-border bg-card p-1">
         {(
           [
             { id: "products", ar: "قائمة المنتجات", en: "Products List" },
@@ -267,7 +267,7 @@ export function AdminProductsManagementView() {
             key={tab.id}
             type="button"
             size="sm"
-            variant={activeTab === tab.id ? "default" : "outline"}
+            variant={activeTab === tab.id ? "default" : "ghost"}
             onClick={() => setActiveTab(tab.id)}
           >
             {isAr ? tab.ar : tab.en}

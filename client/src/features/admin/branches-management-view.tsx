@@ -62,6 +62,14 @@ import { useAdmin } from "@/features/admin/admin-context";
 import type { AdminBranch } from "@/types/admin";
 import type { Locale } from "@/types/domain";
 
+const POS_SYSTEM_OPTIONS = [
+  "لم يُحدد مزوّد بعد",
+  "نظام POS خارجي (قابل للتهيئة)",
+  "واجهة API قيد الاختبار",
+  "استيراد ملفات فقط (Excel/CSV)",
+  "مخزن مركزي (بدون POS)",
+] as const;
+
 type BranchesSubTab =
   | "directory"
   | "warehouse"
@@ -166,6 +174,52 @@ export function AdminBranchesManagementView() {
   const [bAddress, setBAddress] = React.useState("");
   const [bPhone, setBPhone] = React.useState("0623380000");
   const [bManager, setBManager] = React.useState("");
+  const [bType, setBType] = React.useState<AdminBranch["type"]>("branch");
+  const [bPosSystem, setBPosSystem] = React.useState<string>(POS_SYSTEM_OPTIONS[0]);
+
+  const handleSaveBranch = () => {
+    if (!bName.trim() || !bCode.trim() || !bAddress.trim() || !bPhone.trim()) {
+      toast.error(
+        isAr
+          ? "اسم الفرع والكود والعنوان والهاتف مطلوبين"
+          : "Name, code, address and phone are required"
+      );
+      return;
+    }
+    if (branches.some((b) => b.id !== editingBranch?.id && b.code === bCode.trim())) {
+      toast.error(isAr ? "كود الفرع مستخدم بالفعل" : "Branch code already in use");
+      return;
+    }
+    const details = {
+      name: bName.trim(),
+      code: bCode.trim(),
+      type: bType,
+      address: bAddress.trim(),
+      phone: bPhone.trim(),
+      manager: bManager.trim() || "غير معيّن",
+      posSystem: bPosSystem,
+    };
+    if (editingBranch) {
+      updateBranch(editingBranch.id, details);
+      setEditingBranch(null);
+      toast.success(isAr ? "تم تحديث بيانات الفرع بنجاح" : "Branch updated");
+    } else {
+      addBranch({
+        ...details,
+        status: "active",
+        posStatus: "configuring",
+        lastSyncAt: "—",
+        webSales: 0,
+        posSales: 0,
+        posTransactions: 0,
+        webOrders: 0,
+        growthPct: 0,
+        failedRecords: 0,
+      });
+      toast.success(isAr ? "تمت إضافة الفرع بنجاح" : "Branch created");
+    }
+    setAddOpen(false);
+  };
 
   // 7-Tab Branch Details Modal (Figma 28:39839..28:41889)
   const [detailBranch, setDetailBranch] = React.useState<AdminBranch | null>(
@@ -261,6 +315,8 @@ export function AdminBranchesManagementView() {
     setBCode(branch.code);
     setBAddress(branch.address);
     setBPhone(branch.phone);
+    setBType(branch.type);
+    setBPosSystem(branch.posSystem);
     setBManager(branch.manager);
   };
 
@@ -322,7 +378,9 @@ export function AdminBranchesManagementView() {
               setBName("");
               setBCode(`BR-SUZ-0${branches.length}`);
               setBAddress("");
-              setBPhone("0623380000");
+              setBPhone("");
+              setBType("branch");
+              setBPosSystem(POS_SYSTEM_OPTIONS[0]);
               setBManager("");
               setAddOpen(true);
             }}
@@ -1307,6 +1365,33 @@ export function AdminBranchesManagementView() {
                 placeholder="د. يوسف محمد"
               />
             </div>
+            <div className="flex flex-col gap-1.5">
+              <Label>{isAr ? "نوع الموقع" : "Location Type"}</Label>
+              <Select value={bType} onValueChange={(v) => setBType(v as AdminBranch["type"])}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="branch">{isAr ? "فرع بيع" : "Retail Branch"}</SelectItem>
+                  <SelectItem value="warehouse">{isAr ? "مخزن" : "Warehouse"}</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <Label>{isAr ? "نظام نقاط البيع (POS)" : "POS System"}</Label>
+              <Select value={bPosSystem} onValueChange={setBPosSystem}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {Array.from(new Set([...POS_SYSTEM_OPTIONS, bPosSystem])).map((name) => (
+                    <SelectItem key={name} value={name}>
+                      {name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
           </div>
           <DialogFooter>
             <Button
@@ -1318,47 +1403,7 @@ export function AdminBranchesManagementView() {
             >
               {isAr ? "إلغاء" : "Cancel"}
             </Button>
-            <Button
-              onClick={() => {
-                if (!bName.trim()) return;
-                if (editingBranch) {
-                  updateBranch(editingBranch.id, {
-                    name: bName.trim(),
-                    code: bCode.trim(),
-                    address: bAddress.trim(),
-                    phone: bPhone.trim(),
-                    manager: bManager.trim(),
-                  });
-                  setEditingBranch(null);
-                  toast.success(
-                    isAr ? "تم تحديث بيانات الفرع بنجاح" : "Branch updated"
-                  );
-                } else {
-                  addBranch({
-                    code: bCode.trim() || "BR-SUZ-NEW",
-                    name: bName.trim(),
-                    type: "branch",
-                    address: bAddress.trim() || "السويس",
-                    phone: bPhone.trim(),
-                    manager: bManager.trim() || "غير معيّن",
-                    status: "active",
-                    posStatus: "configuring",
-                    posSystem: "لم يُحدد مزوّد بعد",
-                    lastSyncAt: "—",
-                    webSales: 0,
-                    posSales: 0,
-                    posTransactions: 0,
-                    webOrders: 0,
-                    growthPct: 0,
-                    failedRecords: 0,
-                  });
-                  setAddOpen(false);
-                  toast.success(
-                    isAr ? "تمت إضافة الفرع بنجاح" : "Branch created"
-                  );
-                }
-              }}
-            >
+            <Button onClick={handleSaveBranch}>
               {isAr ? "حفظ التغييرات" : "Save Branch"}
             </Button>
           </DialogFooter>

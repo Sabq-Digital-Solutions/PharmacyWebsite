@@ -52,8 +52,14 @@ import {
 } from "@/components/ui/dialog";
 import { EmptyStateCard } from "@/components/shared/empty-state-card";
 import { useAdmin } from "@/features/admin/admin-context";
-import type { AdminProduct, AdminProductDispensing } from "@/types/admin";
+import type {
+  AdminProduct,
+  AdminProductDispensing,
+  AdminProductStatus,
+} from "@/types/admin";
 import type { Locale } from "@/types/domain";
+
+const DEFAULT_PRODUCT_IMAGE = "/images/product-amoun-24.webp";
 
 type ProductsSubTab = "products" | "categories" | "brands" | "imports";
 
@@ -86,7 +92,7 @@ export function AdminProductsManagementView() {
   const [detailsProd, setDetailsProd] = React.useState<AdminProduct | null>(null);
   const [importOpen, setImportOpen] = React.useState(false);
   const [importStep, setImportStep] = React.useState(1);
-  const [importFile, setImportFile] = React.useState("pharmacy_catalog_q1_2027.xlsx");
+  const [importFile, setImportFile] = React.useState("");
 
   const [catName, setCatName] = React.useState("");
   const [brandName, setBrandName] = React.useState("");
@@ -102,6 +108,8 @@ export function AdminProductsManagementView() {
   const [pCost, setPCost] = React.useState("50");
   const [pPrice, setPPrice] = React.useState("75");
   const [pDisp, setPDisp] = React.useState<AdminProductDispensing>("otc");
+  const [pStatus, setPStatus] = React.useState<AdminProductStatus>("active");
+  const [pImage, setPImage] = React.useState(DEFAULT_PRODUCT_IMAGE);
 
   const filteredProducts = React.useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -123,13 +131,15 @@ export function AdminProductsManagementView() {
     setEditingProd(null);
     setPName("");
     setPSku(`SKU-${10500 + products.length}`);
-    setPBarcode("6221004509001");
+    setPBarcode("");
     setPIng("");
     setPBrand("GSK");
     setPCat("الأدوية");
     setPCost("50");
     setPPrice("75");
     setPDisp("otc");
+    setPStatus("active");
+    setPImage(DEFAULT_PRODUCT_IMAGE);
     setFormOpen(true);
   };
 
@@ -144,32 +154,42 @@ export function AdminProductsManagementView() {
     setPCost(String(p.costPrice));
     setPPrice(String(p.salePrice));
     setPDisp(p.dispensing);
+    setPStatus(p.status);
+    setPImage(p.imageUrl);
     setFormOpen(true);
   };
 
   const handleSaveProduct = () => {
-    if (!pName.trim()) {
-      toast.error(isAr ? "يرجى إدخال اسم المنتج" : "Enter product name");
+    if (!pName.trim() || !pSku.trim() || !pBarcode.trim()) {
+      toast.error(isAr ? "يرجى إدخال اسم المنتج والـ SKU والباركود" : "Enter name, SKU and barcode");
+      return;
+    }
+    if (!(Number(pPrice) > 0) || !(Number(pCost) >= 0)) {
+      toast.error(isAr ? "يرجى إدخال سعر بيع وتكلفة صحيحين" : "Enter a valid sale price and cost");
+      return;
+    }
+    const isDuplicate = products.some(
+      (p) =>
+        p.id !== editingProd?.id &&
+        (p.barcode === pBarcode.trim() || p.sku === pSku.trim())
+    );
+    if (isDuplicate) {
+      toast.error(isAr ? "الباركود أو الـ SKU مستخدم لمنتج آخر" : "Barcode or SKU already in use");
       return;
     }
     const payload = {
-      sku: pSku.trim() || "SKU-NEW",
-      barcode: pBarcode.trim() || "6220000000000",
+      sku: pSku.trim(),
+      barcode: pBarcode.trim(),
       name: pName.trim(),
       activeIngredient: pIng.trim() || "—",
       brand: pBrand,
       category: pCat,
-      costPrice: Number(pCost) || 0,
-      salePrice: Number(pPrice) || 0,
+      costPrice: Number(pCost),
+      salePrice: Number(pPrice),
       dispensing: pDisp,
-      status: "active" as const,
-      imageUrl: "/images/product-amoun-24.webp",
-      stockByBranch: editingProd?.stockByBranch ?? {
-        "wh-suz-00": 100,
-        "br-suz-01": 20,
-        "br-suz-02": 15,
-        "br-suz-03": 10,
-      },
+      status: pStatus,
+      imageUrl: pImage,
+      stockByBranch: editingProd?.stockByBranch ?? {},
     };
     if (editingProd) {
       updateProduct(editingProd.id, payload);
@@ -690,6 +710,7 @@ export function AdminProductsManagementView() {
               className="gap-1.5"
               onClick={() => {
                 setImportStep(1);
+                setImportFile("");
                 setImportOpen(true);
               }}
             >
@@ -851,6 +872,56 @@ export function AdminProductsManagementView() {
               <Input value={pIng} onChange={(e) => setPIng(e.target.value)} placeholder="Paracetamol 500mg" />
             </div>
             <div className="flex flex-col gap-1.5">
+              <Label>{isAr ? "التصنيف" : "Category"}</Label>
+              <Select value={pCat} onValueChange={setPCat}>
+                <SelectTrigger className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {Array.from(new Set([...categories.map((c) => c.name), pCat])).map((name) => (
+                    <SelectItem key={name} value={name}>{name}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <Label>{isAr ? "العلامة التجارية" : "Brand"}</Label>
+              <Select value={pBrand} onValueChange={setPBrand}>
+                <SelectTrigger className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {Array.from(new Set([...brands.map((b) => b.name), pBrand])).map((name) => (
+                    <SelectItem key={name} value={name}>{name}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <Label>{isAr ? "الحالة" : "Status"}</Label>
+              <Select value={pStatus} onValueChange={(v) => setPStatus(v as AdminProductStatus)}>
+                <SelectTrigger className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="active">{isAr ? "نشط" : "Active"}</SelectItem>
+                  <SelectItem value="needs_review">{isAr ? "يحتاج مراجعة" : "Needs Review"}</SelectItem>
+                  <SelectItem value="inactive">{isAr ? "غير نشط" : "Inactive"}</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <Label>{isAr ? "صورة المنتج" : "Product Image"}</Label>
+              <Input
+                type="file"
+                accept="image/*"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (file) setPImage(URL.createObjectURL(file));
+                }}
+              />
+            </div>
+            <div className="flex flex-col gap-1.5">
               <Label>{isAr ? "سعر التكلفة (ج.م)" : "Cost (EGP)"}</Label>
               <Input type="number" value={pCost} onChange={(e) => setPCost(e.target.value)} />
             </div>
@@ -906,9 +977,10 @@ export function AdminProductsManagementView() {
                 {isAr ? "اختر ملف Excel (.xlsx / .csv) للكتالوج" : "Select Excel (.xlsx / .csv) catalog file"}
               </p>
               <Input
-                value={importFile}
-                onChange={(e) => setImportFile(e.target.value)}
-                className="max-w-xs bg-card text-center font-mono text-xs"
+                type="file"
+                accept=".xlsx,.csv"
+                onChange={(e) => setImportFile(e.target.files?.[0]?.name ?? "")}
+                className="max-w-xs bg-card text-xs"
               />
             </div>
           ) : importStep === 2 ? (
@@ -965,6 +1037,7 @@ export function AdminProductsManagementView() {
                   {isAr ? "إلغاء" : "Cancel"}
                 </Button>
                 <Button
+                  disabled={!importFile}
                   onClick={() => {
                     if (importStep === 4) {
                       addImportJob({

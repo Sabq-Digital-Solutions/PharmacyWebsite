@@ -66,33 +66,35 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import { useAdmin } from "@/features/admin/admin-context";
+import { ADMIN_SEED_ROLES } from "@/data/admin-seed";
+import { canAccessModule, getModulePath } from "@/lib/admin-access";
+import type { AdminModuleId } from "@/types/admin";
 import type { Locale } from "@/types/domain";
 
 const emptySubscribe = () => () => {};
 
 interface NavItem {
-  href: string;
+  moduleId: AdminModuleId;
   ar: string;
   en: string;
   icon: typeof LayoutDashboard;
   badgeKey?: "orders" | "insurance" | "notifications";
-  exact?: boolean;
 }
 
 const ADMIN_NAV_ITEMS: NavItem[] = [
-  { href: "/admin", ar: "نظرة عامة", en: "Overview", icon: LayoutDashboard, exact: true },
-  { href: "/admin/users", ar: "إدارة المستخدمين والصلاحيات", en: "Users & Roles", icon: Users },
-  { href: "/admin/products", ar: "المنتجات", en: "Products", icon: Package },
-  { href: "/admin/inventory", ar: "إدارة المخزون", en: "Inventory", icon: Warehouse },
-  { href: "/admin/orders", ar: "الطلبات", en: "Orders", icon: ShoppingBag, badgeKey: "orders" },
-  { href: "/admin/branches", ar: "الفروع", en: "Branches", icon: Store },
-  { href: "/admin/pos", ar: "التكامل مع نقاط البيع POS", en: "POS Integration", icon: HardDrive },
-  { href: "/admin/customers", ar: "التأمين والعملاء", en: "Insurance & Customers", icon: Shield, badgeKey: "insurance" },
-  { href: "/admin/reports", ar: "التقارير والتحليلات", en: "Reports & Analytics", icon: BarChart3 },
-  { href: "/admin/offers", ar: "العروض والكوبونات", en: "Offers & Coupons", icon: Tag },
-  { href: "/admin/content", ar: "إدارة محتوى الموقع", en: "Website Content", icon: FileEdit },
-  { href: "/admin/notifications", ar: "الإشعارات", en: "Notifications", icon: Bell, badgeKey: "notifications" },
-  { href: "/admin/settings", ar: "الإعدادات", en: "Settings", icon: Settings },
+  { moduleId: "overview", ar: "نظرة عامة", en: "Overview", icon: LayoutDashboard },
+  { moduleId: "users", ar: "إدارة المستخدمين والصلاحيات", en: "Users & Roles", icon: Users },
+  { moduleId: "products", ar: "المنتجات", en: "Products", icon: Package },
+  { moduleId: "inventory", ar: "إدارة المخزون", en: "Inventory", icon: Warehouse },
+  { moduleId: "orders", ar: "الطلبات", en: "Orders", icon: ShoppingBag, badgeKey: "orders" },
+  { moduleId: "branches", ar: "الفروع", en: "Branches", icon: Store },
+  { moduleId: "pos", ar: "التكامل مع نقاط البيع POS", en: "POS Integration", icon: HardDrive },
+  { moduleId: "customers", ar: "التأمين والعملاء", en: "Insurance & Customers", icon: Shield, badgeKey: "insurance" },
+  { moduleId: "reports", ar: "التقارير والتحليلات", en: "Reports & Analytics", icon: BarChart3 },
+  { moduleId: "offers", ar: "العروض والكوبونات", en: "Offers & Coupons", icon: Tag },
+  { moduleId: "content", ar: "إدارة محتوى الموقع", en: "Website Content", icon: FileEdit },
+  { moduleId: "notifications", ar: "الإشعارات", en: "Notifications", icon: Bell, badgeKey: "notifications" },
+  { moduleId: "settings", ar: "الإعدادات", en: "Settings", icon: Settings },
 ];
 
 export function AdminShell({ children }: { children: React.ReactNode }) {
@@ -105,6 +107,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   const isDark = isMounted && resolvedTheme === "dark";
 
   const {
+    staff,
     sidebarCollapsed,
     setSidebarCollapsed,
     selectedBranchId,
@@ -119,6 +122,16 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   } = useAdmin();
 
   const [mobileOpen, setMobileOpen] = React.useState(false);
+
+  const navItems = ADMIN_NAV_ITEMS.filter((item) =>
+    canAccessModule(staff.role, item.moduleId)
+  );
+  const roleName = ADMIN_SEED_ROLES.find((r) => r.id === staff.role)?.name[locale];
+  const initials = staff.name
+    .split(" ")
+    .slice(-2)
+    .map((word) => word.charAt(0))
+    .join(" ");
 
   const badgeCounts: Record<"orders" | "insurance" | "notifications", number> = {
     orders: 18,
@@ -167,17 +180,19 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
         aria-label={isAr ? "القائمة الرئيسية للوحة التحكم" : "Admin main navigation"}
         className="no-scrollbar flex flex-1 flex-col gap-1 overflow-y-auto px-2.5 py-3"
       >
-        {ADMIN_NAV_ITEMS.map((item) => {
+        {navItems.map((item) => {
           const Icon = item.icon;
-          const active = item.exact
-            ? pathname === item.href
-            : pathname === item.href || pathname.startsWith(`${item.href}/`);
+          const href = getModulePath(item.moduleId);
+          const active =
+            item.moduleId === "overview"
+              ? pathname === href
+              : pathname === href || pathname.startsWith(`${href}/`);
           const count = item.badgeKey ? badgeCounts[item.badgeKey] : 0;
 
           return (
             <Link
-              key={item.href}
-              href={item.href}
+              key={item.moduleId}
+              href={href}
               onClick={onNavigate}
               title={collapsed ? (isAr ? item.ar : item.en) : undefined}
               className={`group relative flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${
@@ -308,13 +323,15 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
             </Select>
 
             {/* Live POS Status Pill */}
-            <Link
-              href="/admin/pos"
-              className="hidden items-center gap-1.5 rounded-md border border-success/25 bg-success-soft px-2.5 py-1.5 text-xs font-semibold text-success-soft-foreground transition-colors hover:opacity-90 xl:inline-flex"
-            >
-              <RefreshCw className="size-3.5 text-success" />
-              <span>{isAr ? "متصل POS" : "POS Connected"}</span>
-            </Link>
+            {canAccessModule(staff.role, "pos") ? (
+              <Link
+                href="/admin/pos"
+                className="hidden items-center gap-1.5 rounded-md border border-success/25 bg-success-soft px-2.5 py-1.5 text-xs font-semibold text-success-soft-foreground transition-colors hover:opacity-90 xl:inline-flex"
+              >
+                <RefreshCw className="size-3.5 text-success" />
+                <span>{isAr ? "متصل POS" : "POS Connected"}</span>
+              </Link>
+            ) : null}
           </div>
 
           {/* Right/End Actions */}
@@ -424,15 +441,15 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
                 >
                   <Avatar className="size-7">
                     <AvatarFallback className="bg-secondary text-[11px] font-bold text-primary">
-                      {isAr ? "د.م" : "MO"}
+                      {initials}
                     </AvatarFallback>
                   </Avatar>
                   <div className="hidden flex-col items-start text-start sm:flex">
                     <span className="text-xs leading-4 font-bold text-primary">
-                      {isAr ? "د. محمود عمران" : "Dr. Mahmoud Omran"}
+                      {staff.name}
                     </span>
                     <span className="text-[10px] leading-3.5 text-muted-foreground">
-                      {isAr ? "مدير النظام" : "System Owner"}
+                      {roleName}
                     </span>
                   </div>
                   <ChevronDown className="size-3.5 text-muted-foreground" />
@@ -449,12 +466,14 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
                     <span>{isAr ? "الانتقال إلى المتجر الإلكتروني" : "Open Storefront"}</span>
                   </Link>
                 </DropdownMenuItem>
-                <DropdownMenuItem asChild>
-                  <Link href="/admin/settings">
-                    <Settings className="size-4" />
-                    <span>{isAr ? "إعدادات النظام" : "System Settings"}</span>
-                  </Link>
-                </DropdownMenuItem>
+                {canAccessModule(staff.role, "settings") ? (
+                  <DropdownMenuItem asChild>
+                    <Link href="/admin/settings">
+                      <Settings className="size-4" />
+                      <span>{isAr ? "إعدادات النظام" : "System Settings"}</span>
+                    </Link>
+                  </DropdownMenuItem>
+                ) : null}
                 <DropdownMenuSeparator />
                 <DropdownMenuItem
                   className="text-destructive focus:text-destructive"
@@ -462,6 +481,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
                     await signOut({ redirect: false });
                     toast.success(isAr ? "تم تسجيل الخروج" : "Signed out");
                     router.replace("/auth/sign-in");
+                    router.refresh();
                   }}
                 >
                   <LogOut className="size-4" />

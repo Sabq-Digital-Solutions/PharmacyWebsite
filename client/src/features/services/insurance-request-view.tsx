@@ -21,6 +21,7 @@ import {
 } from "@/components/ui/select";
 import { PageBreadcrumb } from "@/components/shared/page-breadcrumb";
 import { SEED_INSURANCE_PARTNERS } from "@/data/seed";
+import { insuranceRequestSchema, isAcceptedUpload } from "@/lib/validators";
 import type { Locale } from "@/types/domain";
 
 export function InsuranceRequestView() {
@@ -44,13 +45,15 @@ export function InsuranceRequestView() {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
-    if (
-      fullName.trim().length < 3 ||
-      !/^01[0125][0-9]{8}$/.test(phone.trim()) ||
-      !email.includes("@") ||
-      !cardFile ||
-      !docsFile
-    ) {
+    const parsed = insuranceRequestSchema.safeParse({
+      providerId,
+      cardNumber,
+      fullName,
+      phone,
+      notes,
+      fileName: cardFile,
+    });
+    if (!parsed.success || !/^\S+@\S+\.\S+$/.test(email.trim()) || !docsFile) {
       setError(
         isAr
           ? "يرجى إكمال البيانات المطلوبة ورفع صورة بطاقة التأمين والمستندات الداعمة."
@@ -194,9 +197,7 @@ export function InsuranceRequestView() {
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="ins-card">
                 {isAr ? "رقم العضوية / البوليصة" : "Membership / Policy No."}{" "}
-                <span className="text-xs font-normal text-muted-foreground">
-                  ({isAr ? "اختياري" : "Optional"})
-                </span>
+                <span className="text-destructive">*</span>
               </Label>
               <Input
                 id="ins-card"
@@ -280,7 +281,18 @@ export function InsuranceRequestView() {
                   type="file"
                   accept="image/*,.pdf"
                   className="hidden"
-                  onChange={(e) => setCardFile(e.target.files?.[0]?.name ?? "")}
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (file && !isAcceptedUpload(file)) {
+                      toast.error(
+                        isAr ? "الملف لازم يكون صورة أو PDF بحد أقصى 5 ميجابايت" : "Use an image or PDF up to 5 MB"
+                      );
+                      e.target.value = "";
+                      setCardFile("");
+                      return;
+                    }
+                    setCardFile(file?.name ?? "");
+                  }}
                 />
               </div>
 
@@ -314,7 +326,18 @@ export function InsuranceRequestView() {
                   type="file"
                   accept="image/*,.pdf"
                   className="hidden"
-                  onChange={(e) => setDocsFile(e.target.files?.[0]?.name ?? "")}
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (file && !isAcceptedUpload(file)) {
+                      toast.error(
+                        isAr ? "الملف لازم يكون صورة أو PDF بحد أقصى 5 ميجابايت" : "Use an image or PDF up to 5 MB"
+                      );
+                      e.target.value = "";
+                      setDocsFile("");
+                      return;
+                    }
+                    setDocsFile(file?.name ?? "");
+                  }}
                 />
               </div>
             </div>

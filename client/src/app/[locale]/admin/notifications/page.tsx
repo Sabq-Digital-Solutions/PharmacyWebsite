@@ -1,4 +1,5 @@
 import { setRequestLocale } from "next-intl/server";
+import { AdminModuleGuard } from "@/features/admin/admin-module-guard";
 import { AdminNotificationsCenterView } from "@/features/admin/admin-secondary-views";
 
 export default async function AdminNotificationsPage({
@@ -8,5 +9,9 @@ export default async function AdminNotificationsPage({
 }) {
   const { locale } = await params;
   setRequestLocale(locale);
-  return <AdminNotificationsCenterView />;
+  return (
+    <AdminModuleGuard locale={locale} moduleId="notifications">
+      <AdminNotificationsCenterView />
+    </AdminModuleGuard>
+  );
 }

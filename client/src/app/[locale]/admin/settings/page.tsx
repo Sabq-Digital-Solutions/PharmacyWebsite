@@ -1,4 +1,5 @@
 import { setRequestLocale } from "next-intl/server";
+import { AdminModuleGuard } from "@/features/admin/admin-module-guard";
 import { AdminSettingsView } from "@/features/admin/admin-secondary-views";
 
 export default async function AdminSettingsPage({
@@ -8,5 +9,9 @@ export default async function AdminSettingsPage({
 }) {
   const { locale } = await params;
   setRequestLocale(locale);
-  return <AdminSettingsView />;
+  return (
+    <AdminModuleGuard locale={locale} moduleId="settings">
+      <AdminSettingsView />
+    </AdminModuleGuard>
+  );
 }

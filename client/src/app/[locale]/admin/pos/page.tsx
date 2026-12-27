@@ -1,4 +1,5 @@
 import { setRequestLocale } from "next-intl/server";
+import { AdminModuleGuard } from "@/features/admin/admin-module-guard";
 import { AdminPosIntegrationView } from "@/features/admin/pos-integration-view";
 
 export default async function AdminPosPage({
@@ -8,5 +9,9 @@ export default async function AdminPosPage({
 }) {
   const { locale } = await params;
   setRequestLocale(locale);
-  return <AdminPosIntegrationView />;
+  return (
+    <AdminModuleGuard locale={locale} moduleId="pos">
+      <AdminPosIntegrationView />
+    </AdminModuleGuard>
+  );
 }

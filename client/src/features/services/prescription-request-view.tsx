@@ -13,6 +13,15 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { PageBreadcrumb } from "@/components/shared/page-breadcrumb";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { SEED_SUEZ_DISTRICTS } from "@/data/seed";
+import { isAcceptedUpload, prescriptionRequestSchema } from "@/lib/validators";
 import type { Locale } from "@/types/domain";
 
 export function PrescriptionRequestView() {
@@ -24,6 +33,7 @@ export function PrescriptionRequestView() {
   const [phone, setPhone] = React.useState("");
   const [email, setEmail] = React.useState("");
   const [notes, setNotes] = React.useState("");
+  const [district, setDistrict] = React.useState("");
   const [fileName, setFileName] = React.useState("");
   const [error, setError] = React.useState("");
   const [submittedRef, setSubmittedRef] = React.useState("");
@@ -31,15 +41,19 @@ export function PrescriptionRequestView() {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
-    if (
-      fullName.trim().length < 3 ||
-      !/^01[0125][0-9]{8}$/.test(phone.trim()) ||
-      !fileName
-    ) {
+    const parsed = prescriptionRequestSchema.safeParse({
+      fullName,
+      phone,
+      district,
+      notes,
+      fileName,
+    });
+    const isEmailValid = !email.trim() || /^\S+@\S+\.\S+$/.test(email.trim());
+    if (!parsed.success || !isEmailValid) {
       setError(
         isAr
-          ? "يرجى إدخال الاسم بالكامل، ورقم موبايل مصري صحيح، ورفع صورة الروشتة الطبية."
-          : "Please enter full name, valid Egyptian mobile number, and upload the prescription photo."
+          ? "يرجى إدخال الاسم بالكامل، ورقم موبايل مصري صحيح، والحي، وبريد صحيح (إن وُجد)، ورفع صورة الروشتة الطبية."
+          : "Please enter full name, valid Egyptian mobile number, district, a valid email if any, and upload the prescription photo."
       );
       return;
     }
@@ -159,6 +173,25 @@ export function PrescriptionRequestView() {
               </div>
             </div>
 
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="rx-district">
+                {isAr ? "الحي داخل السويس" : "District in Suez"}{" "}
+                <span className="text-destructive">*</span>
+              </Label>
+              <Select value={district} onValueChange={setDistrict}>
+                <SelectTrigger id="rx-district" className="w-full">
+                  <SelectValue placeholder={isAr ? "اختر الحي..." : "Select district..."} />
+                </SelectTrigger>
+                <SelectContent>
+                  {SEED_SUEZ_DISTRICTS.map((d) => (
+                    <SelectItem key={d.en} value={d.ar}>
+                      {d[locale]}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
             {/* Dashed Upload Dropzone matching Figma */}
             <div className="flex flex-col gap-1.5">
               <Label>
@@ -198,7 +231,18 @@ export function PrescriptionRequestView() {
                   type="file"
                   accept="image/*,.pdf"
                   className="hidden"
-                  onChange={(e) => setFileName(e.target.files?.[0]?.name ?? "")}
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (file && !isAcceptedUpload(file)) {
+                      toast.error(
+                        isAr ? "الملف لازم يكون صورة أو PDF بحد أقصى 5 ميجابايت" : "Use an image or PDF up to 5 MB"
+                      );
+                      e.target.value = "";
+                      setFileName("");
+                      return;
+                    }
+                    setFileName(file?.name ?? "");
+                  }}
                 />
               </div>
             </div>

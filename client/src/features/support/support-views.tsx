@@ -52,6 +52,7 @@ import { EmptyStateCard } from "@/components/shared/empty-state-card";
 import { useStorefront } from "@/components/shared/storefront-context";
 import { SEED_FAQS } from "@/data/seed";
 import { z } from "zod";
+import { contactUsSchema } from "@/lib/validators";
 import type { Locale } from "@/types/domain";
 
 const BRANCH_CARDS = [
@@ -415,11 +416,8 @@ export function NotificationsView() {
 /* -------------------------------------------------------------------------- */
 /*                                CONTACT US                                  */
 /* -------------------------------------------------------------------------- */
-const contactFormSchema = z.object({
-  fullName: z.string().trim().min(3, "minLength"),
-  phone: z.string().trim().regex(/^01[0125][0-9]{8}$/, "invalidPhone"),
+const contactFormSchema = contactUsSchema.extend({
   subject: z.string().min(1, "required"),
-  message: z.string().trim().min(10, "minLength"),
 });
 
 type ContactFormValues = z.infer<typeof contactFormSchema>;
@@ -432,7 +430,7 @@ export function ContactView() {
 
   const form = useForm<ContactFormValues>({
     resolver: zodResolver(contactFormSchema),
-    defaultValues: { fullName: "", phone: "", subject: "", message: "" },
+    defaultValues: { fullName: "", email: "", phone: "", subject: "", message: "" },
   });
 
   const onSubmit = () => {
@@ -528,6 +526,26 @@ export function ContactView() {
                     ) : null}
                   </Field>
                 </div>
+
+                <Field data-invalid={Boolean(form.formState.errors.email)}>
+                  <FieldLabel htmlFor="cnt-email">
+                    {isAr ? "البريد الإلكتروني" : "Email"}{" "}
+                    <span className="text-destructive">*</span>
+                  </FieldLabel>
+                  <Input
+                    id="cnt-email"
+                    type="email"
+                    dir="ltr"
+                    placeholder="name@domain.com"
+                    aria-invalid={Boolean(form.formState.errors.email)}
+                    {...form.register("email")}
+                  />
+                  {form.formState.errors.email?.message ? (
+                    <FieldError>
+                      {tv(form.formState.errors.email.message as "invalidEmail")}
+                    </FieldError>
+                  ) : null}
+                </Field>
 
                 <Field data-invalid={Boolean(form.formState.errors.subject)}>
                   <FieldLabel htmlFor="cnt-subj">

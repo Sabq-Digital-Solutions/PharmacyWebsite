@@ -57,6 +57,7 @@ import {
 } from "@/components/ui/dialog";
 import { AdminTabBar, type AdminTabOption } from "@/features/admin/admin-tab-bar";
 import { useAdmin } from "@/features/admin/admin-context";
+import { SEED_INSURANCE_PARTNERS, SEED_SUEZ_DISTRICTS } from "@/data/seed";
 import type {
   AdminCustomer,
   AdminInsuranceClaim,
@@ -148,6 +149,7 @@ export function AdminCustomersInsuranceView() {
     orders,
     insuranceClaims,
     addCustomer,
+    users,
     linkGuestCustomer,
     updateInsuranceStatus,
   } = useAdmin();
@@ -165,6 +167,7 @@ export function AdminCustomersInsuranceView() {
   const [cPhone, setCPhone] = React.useState("");
   const [cEmail, setCEmail] = React.useState("");
   const [cDistrict, setCDistrict] = React.useState("حي فيصل — السويس");
+  const [cProvider, setCProvider] = React.useState("none");
 
   // 7-Tab Customer Profile Modal (matching Figma 28:31522..28:32892)
   const [selectedCustomer, setSelectedCustomer] =
@@ -194,6 +197,82 @@ export function AdminCustomersInsuranceView() {
   const [fuCustomer, setFuCustomer] = React.useState("");
   const [fuPhone, setFuPhone] = React.useState("");
   const [fuReason, setFuReason] = React.useState("");
+  const [fuChannel, setFuChannel] = React.useState("مكالمة هاتفية");
+  const [fuPriority, setFuPriority] = React.useState<FollowUpTask["priority"]>("normal");
+  const [fuAssignee, setFuAssignee] = React.useState("إيمان خالد");
+
+  const handleSaveCustomer = () => {
+    const phone = cPhone.trim();
+    const email = cEmail.trim();
+    if (!cName.trim() || !/^01[0125][0-9]{8}$/.test(phone)) {
+      toast.error(isAr ? "أدخل الاسم ورقم موبايل مصري صحيح" : "Enter a name and a valid Egyptian mobile");
+      return;
+    }
+    if (email && !/^\S+@\S+\.\S+$/.test(email)) {
+      toast.error(isAr ? "البريد الإلكتروني غير صحيح" : "Invalid email");
+      return;
+    }
+    if (customers.some((c) => c.phone === phone)) {
+      toast.error(isAr ? "رقم الموبايل مسجل لعميل آخر" : "Phone already belongs to another customer");
+      return;
+    }
+    addCustomer({
+      name: cName.trim(),
+      phone,
+      email: email || "—",
+      district: cDistrict,
+      type: "registered",
+      hasInsurance: cProvider !== "none",
+      insuranceProvider: cProvider === "none" ? undefined : cProvider,
+      status: "active",
+    });
+    setAddOpen(false);
+    setCName("");
+    setCPhone("");
+    setCEmail("");
+    setCProvider("none");
+    toast.success(isAr ? "تمت إضافة العميل بنجاح" : "Customer added");
+  };
+
+  const handleSaveFollowUp = () => {
+    if (!fuCustomer.trim() || !fuReason.trim() || !/^01[0125][0-9]{8}$/.test(fuPhone.trim())) {
+      toast.error(isAr ? "أدخل اسم العميل ورقم موبايل صحيح وسبب المتابعة" : "Enter customer, valid mobile and reason");
+      return;
+    }
+    setFollowUps((prev) => [
+      {
+        id: `FU-${205 + prev.length}`,
+        customerName: fuCustomer.trim(),
+        customerPhone: fuPhone.trim(),
+        reason: fuReason.trim(),
+        channel: fuChannel,
+        assignee: fuAssignee,
+        dueLabel: fuPriority === "high" ? "اليوم • عاجل" : "خلال 3 أيام",
+        status: "open",
+        priority: fuPriority,
+      },
+      ...prev,
+    ]);
+    setNewFollowUpOpen(false);
+    setFuCustomer("");
+    setFuPhone("");
+    setFuReason("");
+    toast.success(isAr ? "تمت إضافة مهمة المتابعة" : "Follow-up task added");
+  };
+
+  const handleClaimDecision = (status: AdminInsuranceStatus) => {
+    if (!selectedClaim) return;
+    const note = claimFeedbackNote.trim();
+    if (status !== "approved" && !note) {
+      toast.error(isAr ? "اكتب سبب الرفض أو المستند المطلوب" : "Write the reason or the missing document");
+      return;
+    }
+    updateInsuranceStatus(selectedClaim.id, status, note || undefined);
+    setSelectedClaim(null);
+    if (status === "approved") toast.success(isAr ? "تمت الموافقة على التأمين" : "Approved");
+    else if (status === "rejected") toast.error(isAr ? "تم رفض الطلب" : "Claim rejected");
+    else toast.info(isAr ? "تم إرسال طلب استكمال البيانات للعميل" : "Requested more info");
+  };
 
   const pendingClaimsCount = insuranceClaims.filter(
     (c) => c.status === "pending_review" || c.status === "under_review"
@@ -939,7 +1018,7 @@ export function AdminCustomersInsuranceView() {
                             variant="outline"
                             onClick={() => {
                               setSelectedClaim(cl);
-                              setClaimFeedbackNote(cl.notes ?? "");
+                              setClaimFeedbackNote("");
                             }}
                           >
                             <Eye className="size-3.5" />
@@ -965,12 +1044,8 @@ export function AdminCustomersInsuranceView() {
                             size="xs"
                             variant="outline"
                             onClick={() => {
-                              updateInsuranceStatus(cl.id, "needs_info");
-                              toast.info(
-                                isAr
-                                  ? "تم طلب استكمال مستندات من العميل"
-                                  : "Requested additional docs"
-                              );
+                              setSelectedClaim(cl);
+                              setClaimFeedbackNote("");
                             }}
                           >
                             <FileWarning className="size-3.5 text-warning" />
@@ -981,10 +1056,8 @@ export function AdminCustomersInsuranceView() {
                             variant="ghost"
                             className="text-destructive hover:bg-destructive-soft"
                             onClick={() => {
-                              updateInsuranceStatus(cl.id, "rejected");
-                              toast.error(
-                                isAr ? "تم رفض طلب التأمين" : "Claim rejected"
-                              );
+                              setSelectedClaim(cl);
+                              setClaimFeedbackNote("");
                             }}
                           >
                             <XCircle className="size-3.5" />
@@ -1585,6 +1658,13 @@ export function AdminCustomersInsuranceView() {
                   </div>
                 </div>
 
+                {selectedClaim.notes ? (
+                  <p className="rounded-lg border border-border bg-background p-2.5 text-xs text-muted-foreground">
+                    {isAr ? "آخر ملاحظة على الطلب: " : "Latest note: "}
+                    {selectedClaim.notes}
+                  </p>
+                ) : null}
+
                 <div className="flex flex-col gap-1.5">
                   <Label>{isAr ? "ملاحظة المراجعة / طلب الاستكمال" : "Review / Request Info Note"}</Label>
                   <Textarea
@@ -1602,33 +1682,19 @@ export function AdminCustomersInsuranceView() {
               <DialogFooter className="flex flex-wrap gap-2">
                 <Button
                   variant="outline"
-                  onClick={() => {
-                    updateInsuranceStatus(selectedClaim.id, "needs_info");
-                    setSelectedClaim(null);
-                    toast.info(
-                      isAr ? "تم إرسال طلب استكمال البيانات للعميل" : "Requested more info"
-                    );
-                  }}
+                  onClick={() => handleClaimDecision("needs_info")}
                 >
                   {isAr ? "طلب استكمال بيانات" : "Request Info"}
                 </Button>
                 <Button
                   variant="destructive"
-                  onClick={() => {
-                    updateInsuranceStatus(selectedClaim.id, "rejected");
-                    setSelectedClaim(null);
-                    toast.error(isAr ? "تم رفض الطلب" : "Claim rejected");
-                  }}
+                  onClick={() => handleClaimDecision("rejected")}
                 >
                   {isAr ? "رفض" : "Reject"}
                 </Button>
                 <Button
                   variant="success"
-                  onClick={() => {
-                    updateInsuranceStatus(selectedClaim.id, "approved");
-                    setSelectedClaim(null);
-                    toast.success(isAr ? "تمت الموافقة على التأمين" : "Approved");
-                  }}
+                  onClick={() => handleClaimDecision("approved")}
                 >
                   {isAr ? "اعتماد وموافقة" : "Approve"}
                 </Button>
@@ -1668,10 +1734,34 @@ export function AdminCustomersInsuranceView() {
             </div>
             <div className="flex flex-col gap-1.5">
               <Label>{isAr ? "الحي داخل السويس" : "Suez District"}</Label>
-              <Input
-                value={cDistrict}
-                onChange={(e) => setCDistrict(e.target.value)}
-              />
+              <Select value={cDistrict} onValueChange={setCDistrict}>
+                <SelectTrigger className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {SEED_SUEZ_DISTRICTS.map((d) => (
+                    <SelectItem key={d.ar} value={`${d.ar} — السويس`}>
+                      {isAr ? d.ar : d.en}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <Label>{isAr ? "جهة التأمين" : "Insurance Provider"}</Label>
+              <Select value={cProvider} onValueChange={setCProvider}>
+                <SelectTrigger className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="none">{isAr ? "بدون تأمين" : "No insurance"}</SelectItem>
+                  {SEED_INSURANCE_PARTNERS.map((p) => (
+                    <SelectItem key={p.id} value={p.name.ar}>
+                      {isAr ? p.name.ar : p.name.en}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
           </div>
           <DialogFooter>
@@ -1679,25 +1769,7 @@ export function AdminCustomersInsuranceView() {
               {isAr ? "إلغاء" : "Cancel"}
             </Button>
             <Button
-              onClick={() => {
-                if (!cName.trim() || !cPhone.trim()) return;
-                addCustomer({
-                  name: cName.trim(),
-                  phone: cPhone.trim(),
-                  email: cEmail.trim() || "—",
-                  district: cDistrict,
-                  type: "registered",
-                  hasInsurance: false,
-                  status: "active",
-                });
-                setAddOpen(false);
-                setCName("");
-                setCPhone("");
-                setCEmail("");
-                toast.success(
-                  isAr ? "تمت إضافة العميل بنجاح" : "Customer added"
-                );
-              }}
+              onClick={handleSaveCustomer}
             >
               {isAr ? "حفظ العميل" : "Save Customer"}
             </Button>
@@ -1738,36 +1810,51 @@ export function AdminCustomersInsuranceView() {
                 rows={2}
               />
             </div>
+            <div className="flex flex-col gap-1.5">
+              <Label>{isAr ? "قناة التواصل" : "Channel"}</Label>
+              <Select value={fuChannel} onValueChange={setFuChannel}>
+                <SelectTrigger className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="مكالمة هاتفية">{isAr ? "مكالمة هاتفية" : "Phone call"}</SelectItem>
+                  <SelectItem value="واتساب">{isAr ? "واتساب" : "WhatsApp"}</SelectItem>
+                  <SelectItem value="رسالة SMS">{isAr ? "رسالة SMS" : "SMS"}</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <Label>{isAr ? "الأولوية" : "Priority"}</Label>
+              <Select value={fuPriority} onValueChange={(v) => setFuPriority(v as FollowUpTask["priority"])}>
+                <SelectTrigger className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="high">{isAr ? "عاجلة" : "High"}</SelectItem>
+                  <SelectItem value="normal">{isAr ? "عادية" : "Normal"}</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <Label>{isAr ? "المسؤول" : "Assignee"}</Label>
+              <Select value={fuAssignee} onValueChange={setFuAssignee}>
+                <SelectTrigger className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {Array.from(new Set(["إيمان خالد", ...users.map((u) => u.name)])).map((name) => (
+                    <SelectItem key={name} value={name}>{name}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setNewFollowUpOpen(false)}>
               {isAr ? "إلغاء" : "Cancel"}
             </Button>
             <Button
-              onClick={() => {
-                if (!fuCustomer.trim() || !fuReason.trim()) return;
-                setFollowUps((prev) => [
-                  {
-                    id: `FU-${205 + prev.length}`,
-                    customerName: fuCustomer.trim(),
-                    customerPhone: fuPhone.trim() || "01000000000",
-                    reason: fuReason.trim(),
-                    channel: "مكالمة هاتفية",
-                    assignee: "إيمان خالد",
-                    dueLabel: "اليوم • عاجل",
-                    status: "open",
-                    priority: "high",
-                  },
-                  ...prev,
-                ]);
-                setNewFollowUpOpen(false);
-                setFuCustomer("");
-                setFuPhone("");
-                setFuReason("");
-                toast.success(
-                  isAr ? "تمت إضافة مهمة المتابعة" : "Follow-up task added"
-                );
-              }}
+              onClick={handleSaveFollowUp}
             >
               {isAr ? "حفظ المهمة" : "Save Task"}
             </Button>

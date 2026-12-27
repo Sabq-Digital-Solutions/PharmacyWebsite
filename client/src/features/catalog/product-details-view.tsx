@@ -41,13 +41,15 @@ import { PageBreadcrumb } from "@/components/shared/page-breadcrumb";
 import { ProductCard } from "@/components/shared/product-card";
 import { useStorefront } from "@/components/shared/storefront-context";
 import { SEED_CATEGORIES, SEED_PRODUCTS } from "@/data/seed";
+import { isAcceptedUpload } from "@/lib/validators";
 import type { Locale, Product } from "@/types/domain";
 
 export function ProductDetailsView({ product }: { product: Product }) {
   const locale = useLocale() as Locale;
   const isAr = locale === "ar";
   const tc = useTranslations("common");
-  const { addToCart, wishlistIds, toggleWishlist } = useStorefront();
+  const { addToCart, annotateCartItem, wishlistIds, toggleWishlist } =
+    useStorefront();
 
   const gallery = product.gallery?.length
     ? product.gallery
@@ -86,7 +88,12 @@ export function ProductDetailsView({ product }: { product: Product }) {
   };
 
   const handleRxSubmit = () => {
+    if (!uploadedFileName) return;
     addToCart(product.id, quantity);
+    annotateCartItem(product.id, {
+      prescriptionUploaded: true,
+      prescriptionFileName: uploadedFileName,
+    });
     setRxModalOpen(false);
     toast.success(
       isAr
@@ -97,6 +104,9 @@ export function ProductDetailsView({ product }: { product: Product }) {
 
   const handleReviewSubmit = () => {
     addToCart(product.id, quantity);
+    annotateCartItem(product.id, {
+      pharmacistNotes: reviewNotes.trim() || undefined,
+    });
     setReviewModalOpen(false);
     setReviewNotes("");
     toast.success(
@@ -334,6 +344,7 @@ export function ProductDetailsView({ product }: { product: Product }) {
                   variant="ghost"
                   size="icon-sm"
                   aria-label={isAr ? "زيادة الكمية" : "Increase quantity"}
+                  disabled={quantity >= product.stockQuantity}
                   onClick={() => setQuantity((q) => q + 1)}
                 >
                   <Plus className="size-3.5" />
@@ -512,16 +523,25 @@ export function ProductDetailsView({ product }: { product: Product }) {
               type="file"
               accept="image/*,.pdf"
               className="hidden"
-              onChange={(e) =>
-                setUploadedFileName(e.target.files?.[0]?.name ?? "")
-              }
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                if (file && !isAcceptedUpload(file)) {
+                  toast.error(
+                    isAr ? "الملف لازم يكون صورة أو PDF بحد أقصى 5 ميجابايت" : "Use an image or PDF up to 5 MB"
+                  );
+                  e.target.value = "";
+                  setUploadedFileName("");
+                  return;
+                }
+                setUploadedFileName(file?.name ?? "");
+              }}
             />
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setRxModalOpen(false)}>
               {tc("cancel")}
             </Button>
-            <Button variant="accent" onClick={handleRxSubmit}>
+            <Button variant="accent" disabled={!uploadedFileName} onClick={handleRxSubmit}>
               {isAr ? "إرسال وإضافة للسلة" : "Submit & Add to Cart"}
             </Button>
           </DialogFooter>

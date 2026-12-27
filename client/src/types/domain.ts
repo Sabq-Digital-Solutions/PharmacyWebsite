@@ -105,6 +105,8 @@ export interface CartItem {
   productId: string;
   quantity: number;
   prescriptionUploaded?: boolean;
+  prescriptionFileName?: string;
+  pharmacistNotes?: string;
 }
 
 export type OrderStatus =
@@ -122,6 +124,8 @@ export interface OrderItem {
   quantity: number;
   price: number;
   imageUrl?: string;
+  prescriptionFileName?: string;
+  pharmacistNotes?: string;
 }
 
 export interface Order {
@@ -136,6 +140,9 @@ export interface Order {
   deliveryDistrict: LocalizedText;
   addressLine: string;
   phone: string;
+  customerName?: string;
+  email?: string;
+  deliveryNotes?: string;
   paymentMethod: "cash_on_delivery" | "card" | "insurance";
   requiresPrescription: boolean;
   items: OrderItem[];
@@ -154,6 +161,8 @@ export interface SavedAddress {
   isDefault: boolean;
 }
 
+export type ReminderChannel = "account" | "sms";
+
 export interface MedicationReminder {
   id: string;
   medicineName: LocalizedText;
@@ -161,6 +170,7 @@ export interface MedicationReminder {
   time: string;
   frequency: LocalizedText;
   enabled: boolean;
+  channels?: ReminderChannel[];
 }
 
 export interface AppNotification {

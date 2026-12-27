@@ -117,12 +117,15 @@ function AuthBenefitsCard({ isAr }: { isAr: boolean }) {
   );
 }
 
-export function SignInView() {
+export function SignInView({ returnPath }: { returnPath: string | null }) {
   const locale = useLocale() as Locale;
   const isAr = locale === "ar";
   const tv = useTranslations("validation");
+  const ta = useTranslations("adminAccess");
   const router = useRouter();
-  const { update } = useSession();
+  const { data: session, update } = useSession();
+  const needsStaffAccount =
+    returnPath !== null && session?.user.role === "customer";
   const [authError, setAuthError] = React.useState("");
   const [showPass, setShowPass] = React.useState(false);
   const [remember, setRemember] = React.useState(true);
@@ -149,7 +152,7 @@ export function SignInView() {
     }
     await update();
     toast.success(isAr ? "تم تسجيل الدخول بنجاح" : "Signed in successfully");
-    router.push("/account");
+    router.push(returnPath ?? "/account");
     router.refresh();
   };
 
@@ -201,6 +204,12 @@ export function SignInView() {
                 : "Enter your credentials to access your orders and Suez addresses."}
             </p>
           </div>
+
+          {needsStaffAccount ? (
+            <Alert variant="destructive">
+              <AlertDescription>{ta("staffRequired")}</AlertDescription>
+            </Alert>
+          ) : null}
 
           <form onSubmit={form.handleSubmit(onSubmit)} noValidate>
             <FieldGroup>

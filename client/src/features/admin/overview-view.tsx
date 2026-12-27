@@ -45,6 +45,7 @@ import {
   type ChartConfig,
 } from "@/components/ui/chart";
 import { useAdmin } from "@/features/admin/admin-context";
+import { canAccessModule, canAccessPath } from "@/lib/admin-access";
 import {
   OVERVIEW_DAILY_SALES,
   OVERVIEW_WEEKLY_SALES,
@@ -99,6 +100,7 @@ export function AdminOverviewView() {
   const locale = useLocale() as Locale;
   const isAr = locale === "ar";
   const {
+    staff,
     branches,
     selectedBranchId,
     setSelectedBranchId,
@@ -131,6 +133,12 @@ export function AdminOverviewView() {
           visibleBranches.reduce((s, b) => s + b.posSales, 0) * rangeMultiplier
         );
   const totalSales = webSales + posSales;
+  const visibleAlerts = [
+    { tag: isAr ? "مراجعة صيدلي" : "Pharmacist", title: isAr ? "7 وصفات طبية بانتظار اعتماد الصيدلي قبل التجهيز" : "7 prescriptions awaiting pharmacist approval", sub: isAr ? "فرع الأربعين الرئيسي • منذ 12 دقيقة" : "El-Arbaeen • 12m ago", cta: isAr ? "مراجعة" : "Review", href: "/admin/orders", variant: "warning" as const },
+    { tag: isAr ? "تأمين" : "Insurance", title: isAr ? "5 طلبات تأمين طبي بانتظار التحقق والموافقة" : "5 insurance claims awaiting verification", sub: isAr ? "فرع فيصل • منذ 25 دقيقة" : "Faisal • 25m ago", cta: isAr ? "فحص" : "Inspect", href: "/admin/customers", variant: "info" as const },
+    { tag: isAr ? "عاجل • POS" : "Urgent • POS", title: isAr ? "3 سجلات مبيعات فشلت أثناء مزامنة نقاط البيع" : "3 failed POS sales records need resolution", sub: isAr ? "فرع بورتوفيق • منذ 3 ساعات" : "Port Tawfik • 3h ago", cta: isAr ? "معالجة" : "Resolve", href: "/admin/pos", variant: "destructive" as const },
+    { tag: isAr ? "مخزون حرج" : "Critical Stock", title: isAr ? "نفاد وشيك لصنف بانادول إكسترا (4 عبوات متبقية)" : "Panadol Extra critically low (4 left)", sub: isAr ? "فرع بورتوفيق • منذ 4 ساعات" : "Port Tawfik • 4h ago", cta: isAr ? "تحويل مخزون" : "Transfer", href: "/admin/inventory", variant: "destructive" as const },
+  ].filter((alert) => canAccessPath(staff.role, alert.href));
   const webShare = totalSales > 0 ? ((webSales / totalSales) * 100).toFixed(1) : "0.0";
   const posShare = totalSales > 0 ? ((posSales / totalSales) * 100).toFixed(1) : "0.0";
   const webOrdersCount = Math.round(384 * rangeMultiplier * (visibleBranches.length / 3));
@@ -560,12 +568,14 @@ export function AdminOverviewView() {
                 : "Total sales, imported POS transactions, and growth rate"}
             </p>
           </div>
-          <Button asChild variant="link" size="xs" className="gap-1 px-0 text-info">
-            <Link href="/admin/reports">
-              <span>{isAr ? "عرض التقارير التفصيلية" : "Detailed Reports"}</span>
-              <ArrowLeft className="size-3.5 ltr:rotate-180" />
-            </Link>
-          </Button>
+          {canAccessModule(staff.role, "reports") ? (
+            <Button asChild variant="link" size="xs" className="gap-1 px-0 text-info">
+              <Link href="/admin/reports">
+                <span>{isAr ? "عرض التقارير التفصيلية" : "Detailed Reports"}</span>
+                <ArrowLeft className="size-3.5 ltr:rotate-180" />
+              </Link>
+            </Button>
+          ) : null}
         </div>
 
         <div className="overflow-x-auto">
@@ -619,12 +629,14 @@ export function AdminOverviewView() {
                 : "Distribution of web orders by current operational status"}
             </p>
           </div>
-          <Button asChild variant="outline" size="xs" className="gap-1">
-            <Link href="/admin/orders">
-              <span>{isAr ? "إدارة الطلبات" : "Manage Orders"}</span>
-              <ArrowLeft className="size-3.5 ltr:rotate-180" />
-            </Link>
-          </Button>
+          {canAccessModule(staff.role, "orders") ? (
+            <Button asChild variant="outline" size="xs" className="gap-1">
+              <Link href="/admin/orders">
+                <span>{isAr ? "إدارة الطلبات" : "Manage Orders"}</span>
+                <ArrowLeft className="size-3.5 ltr:rotate-180" />
+              </Link>
+            </Button>
+          ) : null}
         </div>
 
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
@@ -667,12 +679,14 @@ export function AdminOverviewView() {
               </p>
             </div>
           </div>
-          <Button asChild variant="link" size="xs" className="gap-1 px-0 font-bold text-primary">
-            <Link href="/admin/orders">
-              <span>{isAr ? "متابعة طلبات التجميع" : "Track Consolidation"}</span>
-              <ArrowLeft className="size-3.5 ltr:rotate-180" />
-            </Link>
-          </Button>
+          {canAccessModule(staff.role, "orders") ? (
+            <Button asChild variant="link" size="xs" className="gap-1 px-0 font-bold text-primary">
+              <Link href="/admin/orders">
+                <span>{isAr ? "متابعة طلبات التجميع" : "Track Consolidation"}</span>
+                <ArrowLeft className="size-3.5 ltr:rotate-180" />
+              </Link>
+            </Button>
+          ) : null}
         </div>
       </Card>
 
@@ -689,12 +703,14 @@ export function AdminOverviewView() {
                 : "Summary of stock levels, minimum thresholds, and expiry tracking"}
             </p>
           </div>
-          <Button asChild variant="outline" size="xs" className="gap-1">
-            <Link href="/admin/inventory">
-              <span>{isAr ? "فتح إدارة المخزون" : "Open Inventory"}</span>
-              <ArrowLeft className="size-3.5 ltr:rotate-180" />
-            </Link>
-          </Button>
+          {canAccessModule(staff.role, "inventory") ? (
+            <Button asChild variant="outline" size="xs" className="gap-1">
+              <Link href="/admin/inventory">
+                <span>{isAr ? "فتح إدارة المخزون" : "Open Inventory"}</span>
+                <ArrowLeft className="size-3.5 ltr:rotate-180" />
+              </Link>
+            </Button>
+          ) : null}
         </div>
 
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
@@ -763,9 +779,11 @@ export function AdminOverviewView() {
               <CalendarClock className="size-4.5 text-destructive" />
               <span>{isAr ? "تنبيهات الصلاحية والتشغيلات" : "Expiry & Batch Alerts"}</span>
             </h2>
-            <Link href="/admin/inventory" className="text-xs font-semibold text-info hover:underline">
-              {isAr ? "عرض الكل" : "View All"}
-            </Link>
+            {canAccessModule(staff.role, "inventory") ? (
+              <Link href="/admin/inventory" className="text-xs font-semibold text-info hover:underline">
+                {isAr ? "عرض الكل" : "View All"}
+              </Link>
+            ) : null}
           </div>
 
           <div className="flex flex-col gap-3">
@@ -818,12 +836,14 @@ export function AdminOverviewView() {
                 : "Monitoring imported sales & inventory batches from external branch POS systems"}
             </p>
           </div>
-          <Button asChild variant="outline" size="xs" className="gap-1">
-            <Link href="/admin/pos">
-              <span>{isAr ? "إدارة التكامل مع POS" : "Manage POS"}</span>
-              <ArrowLeft className="size-3.5 ltr:rotate-180" />
-            </Link>
-          </Button>
+          {canAccessModule(staff.role, "pos") ? (
+            <Button asChild variant="outline" size="xs" className="gap-1">
+              <Link href="/admin/pos">
+                <span>{isAr ? "إدارة التكامل مع POS" : "Manage POS"}</span>
+                <ArrowLeft className="size-3.5 ltr:rotate-180" />
+              </Link>
+            </Button>
+          ) : null}
         </div>
 
         <div className="overflow-x-auto">
@@ -902,17 +922,14 @@ export function AdminOverviewView() {
               {isAr ? "التنبيهات والإجراءات المطلوبة" : "Alerts & Required Actions"}
             </h2>
             <Badge variant="accent">
-              {isAr ? "4 إجراءات عاجلة" : "4 urgent actions"}
+              {isAr
+                ? `${visibleAlerts.length} إجراءات عاجلة`
+                : `${visibleAlerts.length} urgent actions`}
             </Badge>
           </div>
 
           <div className="flex flex-col gap-3">
-            {[
-              { tag: isAr ? "مراجعة صيدلي" : "Pharmacist", title: isAr ? "7 وصفات طبية بانتظار اعتماد الصيدلي قبل التجهيز" : "7 prescriptions awaiting pharmacist approval", sub: isAr ? "فرع الأربعين الرئيسي • منذ 12 دقيقة" : "El-Arbaeen • 12m ago", cta: isAr ? "مراجعة" : "Review", href: "/admin/orders", variant: "warning" as const },
-              { tag: isAr ? "تأمين" : "Insurance", title: isAr ? "5 طلبات تأمين طبي بانتظار التحقق والموافقة" : "5 insurance claims awaiting verification", sub: isAr ? "فرع فيصل • منذ 25 دقيقة" : "Faisal • 25m ago", cta: isAr ? "فحص" : "Inspect", href: "/admin/customers", variant: "info" as const },
-              { tag: isAr ? "عاجل • POS" : "Urgent • POS", title: isAr ? "3 سجلات مبيعات فشلت أثناء مزامنة نقاط البيع" : "3 failed POS sales records need resolution", sub: isAr ? "فرع بورتوفيق • منذ 3 ساعات" : "Port Tawfik • 3h ago", cta: isAr ? "معالجة" : "Resolve", href: "/admin/pos", variant: "destructive" as const },
-              { tag: isAr ? "مخزون حرج" : "Critical Stock", title: isAr ? "نفاد وشيك لصنف بانادول إكسترا (4 عبوات متبقية)" : "Panadol Extra critically low (4 left)", sub: isAr ? "فرع بورتوفيق • منذ 4 ساعات" : "Port Tawfik • 4h ago", cta: isAr ? "تحويل مخزون" : "Transfer", href: "/admin/inventory", variant: "destructive" as const },
-            ].map((alert) => (
+            {visibleAlerts.map((alert) => (
               <div
                 key={alert.title}
                 className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-background p-3.5"

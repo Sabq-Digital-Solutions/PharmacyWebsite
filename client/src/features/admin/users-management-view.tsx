@@ -143,8 +143,12 @@ export function AdminUsersManagementView() {
   };
 
   const handleSaveUser = () => {
-    if (!fName.trim() || !fEmail.trim()) {
-      toast.error(isAr ? "يرجى إدخال الاسم والبريد الإلكتروني" : "Enter name and email");
+    if (!fName.trim() || !/^\S+@\S+\.\S+$/.test(fEmail.trim())) {
+      toast.error(isAr ? "يرجى إدخال الاسم وبريد إلكتروني صحيح" : "Enter a name and a valid email");
+      return;
+    }
+    if (!/^01[0125][0-9]{8}$/.test(fPhone.trim())) {
+      toast.error(isAr ? "يرجى إدخال رقم موبايل مصري صحيح" : "Enter a valid Egyptian mobile number");
       return;
     }
     if (editingUser) {
@@ -161,7 +165,7 @@ export function AdminUsersManagementView() {
       addUser({
         name: fName.trim(),
         email: fEmail.trim(),
-        phone: fPhone.trim() || "01000000000",
+        phone: fPhone.trim(),
         role: fRole,
         branches: [fBranch],
         status: fStatus,
@@ -662,6 +666,20 @@ export function AdminUsersManagementView() {
                   </SelectContent>
                 </Select>
               </div>
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <Label>{isAr ? "حالة الحساب" : "Account Status"}</Label>
+              <Select value={fStatus} onValueChange={(v) => setFStatus(v as AdminUserStatus)}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="active">{isAr ? "نشط" : "Active"}</SelectItem>
+                  <SelectItem value="pending_invite">{isAr ? "دعوة معلقة" : "Pending Invite"}</SelectItem>
+                  <SelectItem value="inactive">{isAr ? "غير نشط" : "Inactive"}</SelectItem>
+                  <SelectItem value="suspended">{isAr ? "موقوف" : "Suspended"}</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
           </div>
           <DialogFooter>

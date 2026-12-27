@@ -55,6 +55,7 @@ import {
 } from "@/components/ui/chart";
 import { AdminTabBar, type AdminTabOption } from "@/features/admin/admin-tab-bar";
 import { useAdmin } from "@/features/admin/admin-context";
+import { hasPermission } from "@/lib/admin-access";
 import type { AdminOrder, AdminOrderStatus } from "@/types/admin";
 import type { Locale } from "@/types/domain";
 
@@ -91,7 +92,8 @@ const REFUND_CASES = [
 export function AdminOrdersManagementView() {
   const locale = useLocale() as Locale;
   const isAr = locale === "ar";
-  const { orders, updateOrderStatus, assignOrder } = useAdmin();
+  const { staff, orders, updateOrderStatus, assignOrder } = useAdmin();
+  const canApproveRx = hasPermission(staff.role, "pharmacist_review");
 
   const [activeTab, setActiveTab] = React.useState<OrdersSubTab>("overview");
   const [search, setSearch] = React.useState("");
@@ -543,19 +545,21 @@ export function AdminOrdersManagementView() {
                     </p>
                   </div>
                   <div className="flex items-center gap-2">
-                    <Button
-                      type="button"
-                      size="xs"
-                      variant="success"
-                      className="gap-1"
-                      onClick={() => {
-                        updateOrderStatus(o.id, "preparing");
-                        toast.success(isAr ? "تم اعتماد الوصفة وتحويل الطلب للتجهيز" : "Rx approved");
-                      }}
-                    >
-                      <CheckCircle2 className="size-3.5" />
-                      <span>{isAr ? "اعتماد الوصفة" : "Approve Rx"}</span>
-                    </Button>
+                    {canApproveRx ? (
+                      <Button
+                        type="button"
+                        size="xs"
+                        variant="success"
+                        className="gap-1"
+                        onClick={() => {
+                          updateOrderStatus(o.id, "preparing");
+                          toast.success(isAr ? "تم اعتماد الوصفة وتحويل الطلب للتجهيز" : "Rx approved");
+                        }}
+                      >
+                        <CheckCircle2 className="size-3.5" />
+                        <span>{isAr ? "اعتماد الوصفة" : "Approve Rx"}</span>
+                      </Button>
+                    ) : null}
                     <Button type="button" size="xs" variant="outline" onClick={() => setSelectedOrder(o)}>
                       {isAr ? "معاينة المستند" : "Inspect"}
                     </Button>

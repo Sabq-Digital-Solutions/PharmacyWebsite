@@ -111,6 +111,7 @@ export interface AdminStockTransfer {
   reference: string;
   fromLocation: string;
   toLocation: string;
+  productName?: string;
   itemsCount: number;
   totalUnits: number;
   requestedBy: string;
@@ -276,4 +277,43 @@ export interface AdminNotificationItem {
   timeAgo: string;
   read: boolean;
   href: string;
+}
+
+export type SessionRole = AdminUserRole | "customer";
+
+export type AdminPermissionKey =
+  | "overview"
+  | "users"
+  | "products"
+  | "inventory"
+  | "orders"
+  | "pharmacist_review"
+  | "insurance_review"
+  | "branches"
+  | "pos"
+  | "reports";
+
+export type AdminModuleId =
+  | "overview"
+  | "users"
+  | "products"
+  | "inventory"
+  | "orders"
+  | "branches"
+  | "pos"
+  | "customers"
+  | "reports"
+  | "offers"
+  | "content"
+  | "notifications"
+  | "settings";
+
+export interface AdminStaffIdentity {
+  name: string;
+  role: AdminUserRole;
+}
+
+export interface AdminStaffAccount extends AdminStaffIdentity {
+  id: string;
+  email: string;
 }

@@ -1,4 +1,5 @@
 import { setRequestLocale } from "next-intl/server";
+import { AdminModuleGuard } from "@/features/admin/admin-module-guard";
 import { AdminReportsAnalyticsView } from "@/features/admin/reports-analytics-view";
 
 export default async function AdminReportsPage({
@@ -8,5 +9,9 @@ export default async function AdminReportsPage({
 }) {
   const { locale } = await params;
   setRequestLocale(locale);
-  return <AdminReportsAnalyticsView />;
+  return (
+    <AdminModuleGuard locale={locale} moduleId="reports">
+      <AdminReportsAnalyticsView />
+    </AdminModuleGuard>
+  );
 }

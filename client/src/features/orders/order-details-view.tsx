@@ -228,7 +228,7 @@ export function OrderDetailsView({ orderNumber }: { orderNumber: string }) {
                     {isAr ? "ج.م" : "EGP"}
                   </p>
                 </div>
-                {order.requiresPrescription ? (
+                {item.prescriptionFileName ? (
                   <Badge variant="info" className="hidden sm:inline-flex">
                     {isAr ? "تم إرفاق الروشتة" : "Rx Attached"}
                   </Badge>
@@ -291,6 +291,18 @@ export function OrderDetailsView({ orderNumber }: { orderNumber: string }) {
                 {order.deliveryDistrict[locale]} — {order.addressLine}
               </p>
             </div>
+            {order.customerName ? (
+              <div className="text-sm">
+                <span className="text-xs text-muted-foreground">{isAr ? "المستلم" : "Recipient"}</span>
+                <p className="font-medium text-foreground">{order.customerName}</p>
+              </div>
+            ) : null}
+            {order.deliveryNotes ? (
+              <div className="text-sm">
+                <span className="text-xs text-muted-foreground">{isAr ? "تعليمات التوصيل" : "Delivery notes"}</span>
+                <p className="font-medium text-foreground">{order.deliveryNotes}</p>
+              </div>
+            ) : null}
           </Card>
         </div>
       </div>

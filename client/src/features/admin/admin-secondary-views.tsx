@@ -18,6 +18,13 @@ import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import {
@@ -29,12 +36,51 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { useAdmin } from "@/features/admin/admin-context";
+import type { AdminOfferCoupon } from "@/types/admin";
 import type { Locale } from "@/types/domain";
 
 export function AdminOffersCouponsView() {
   const locale = useLocale() as Locale;
   const isAr = locale === "ar";
   const { offersCoupons, addOfferCoupon, toggleOfferStatus } = useAdmin();
+  const [discountType, setDiscountType] =
+    React.useState<AdminOfferCoupon["discountType"]>("percentage");
+  const [minOrder, setMinOrder] = React.useState("150");
+  const [usageLimit, setUsageLimit] = React.useState("300");
+  const [validUntil, setValidUntil] = React.useState("2027-03-31");
+
+  const handleAddCoupon = () => {
+    const value = Number(discount);
+    if (!code.trim() || !title.trim() || !validUntil) {
+      toast.error(isAr ? "الكود والعنوان وتاريخ الانتهاء مطلوبين" : "Code, title and expiry date are required");
+      return;
+    }
+    if (!(value > 0) || (discountType === "percentage" && value > 100)) {
+      toast.error(isAr ? "قيمة الخصم غير صحيحة" : "Invalid discount value");
+      return;
+    }
+    if (!(Number(minOrder) >= 0) || !(Number(usageLimit) > 0)) {
+      toast.error(isAr ? "الحد الأدنى وعدد مرات الاستخدام غير صحيحين" : "Invalid minimum order or usage limit");
+      return;
+    }
+    if (offersCoupons.some((o) => o.code === code.trim())) {
+      toast.error(isAr ? "كود الكوبون مستخدم بالفعل" : "Coupon code already exists");
+      return;
+    }
+    addOfferCoupon({
+      code: code.trim(),
+      title: title.trim(),
+      discountType,
+      discountValue: value,
+      minOrder: Number(minOrder),
+      usageLimit: Number(usageLimit),
+      validUntil,
+      status: "active",
+    });
+    setCode("");
+    setTitle("");
+    toast.success(isAr ? "تم إنشاء الكوبون بنجاح" : "Coupon created");
+  };
   const [code, setCode] = React.useState("");
   const [title, setTitle] = React.useState("");
   const [discount, setDiscount] = React.useState("15");
@@ -110,28 +156,42 @@ export function AdminOffersCouponsView() {
             <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="خصم 15% على الطلب الأول" />
           </div>
           <div className="flex flex-col gap-1.5">
-            <Label>{isAr ? "نسبة الخصم (%)" : "Discount (%)"}</Label>
-            <Input type="number" value={discount} onChange={(e) => setDiscount(e.target.value)} />
+            <Label>{isAr ? "نوع الخصم" : "Discount Type"}</Label>
+            <Select
+              value={discountType}
+              onValueChange={(v) => setDiscountType(v as AdminOfferCoupon["discountType"])}
+            >
+              <SelectTrigger className="w-full">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="percentage">{isAr ? "نسبة مئوية (%)" : "Percentage (%)"}</SelectItem>
+                <SelectItem value="fixed">{isAr ? "مبلغ ثابت (ج.م)" : "Fixed amount (EGP)"}</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <Label>{isAr ? "قيمة الخصم" : "Discount Value"}</Label>
+            <Input type="number" min={1} value={discount} onChange={(e) => setDiscount(e.target.value)} />
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div className="flex flex-col gap-1.5">
+              <Label>{isAr ? "الحد الأدنى للطلب" : "Minimum Order"}</Label>
+              <Input type="number" min={0} value={minOrder} onChange={(e) => setMinOrder(e.target.value)} />
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <Label>{isAr ? "حد الاستخدام" : "Usage Limit"}</Label>
+              <Input type="number" min={1} value={usageLimit} onChange={(e) => setUsageLimit(e.target.value)} />
+            </div>
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <Label>{isAr ? "ساري حتى" : "Valid Until"}</Label>
+            <Input type="date" value={validUntil} onChange={(e) => setValidUntil(e.target.value)} />
           </div>
           <Button
             type="button"
             className="mt-1 gap-1.5"
-            onClick={() => {
-              if (!code.trim() || !title.trim()) return;
-              addOfferCoupon({
-                code: code.trim(),
-                title: title.trim(),
-                discountType: "percentage",
-                discountValue: Number(discount) || 10,
-                minOrder: 150,
-                usageLimit: 300,
-                validUntil: "2027-03-31",
-                status: "active",
-              });
-              setCode("");
-              setTitle("");
-              toast.success(isAr ? "تم إنشاء الكوبون بنجاح" : "Coupon created");
-            }}
+            onClick={handleAddCoupon}
           >
             <Plus className="size-4" />
             <span>{isAr ? "إضافة الكوبون" : "Add Coupon"}</span>

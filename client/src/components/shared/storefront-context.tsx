@@ -27,7 +27,7 @@ interface StorefrontContextValue {
   addToCart: (productId?: string, quantity?: number) => void;
   updateCartQuantity: (productId: string, quantity: number) => void;
   removeFromCart: (productId: string) => void;
-  markPrescriptionUploaded: (productId: string) => void;
+  annotateCartItem: (productId: string, patch: CartItemAnnotation) => void;
   clearCart: () => void;
   toggleWishlist: (productId: string) => boolean;
   placeOrder: (order: Omit<Order, "id" | "orderNumber" | "createdAt">) => Order;
@@ -42,6 +42,11 @@ interface StorefrontContextValue {
   markNotificationRead: (id: string) => void;
   markAllNotificationsRead: () => void;
 }
+
+type CartItemAnnotation = Pick<
+  CartItem,
+  "prescriptionUploaded" | "prescriptionFileName" | "pharmacistNotes"
+>;
 
 const StorefrontContext = React.createContext<StorefrontContextValue | null>(
   null
@@ -112,13 +117,14 @@ export function StorefrontProvider({
     setCartItems((prev) => prev.filter((i) => i.productId !== productId));
   }, []);
 
-  const markPrescriptionUploaded = React.useCallback((productId: string) => {
-    setCartItems((prev) =>
-      prev.map((i) =>
-        i.productId === productId ? { ...i, prescriptionUploaded: true } : i
-      )
-    );
-  }, []);
+  const annotateCartItem = React.useCallback(
+    (productId: string, patch: CartItemAnnotation) => {
+      setCartItems((prev) =>
+        prev.map((i) => (i.productId === productId ? { ...i, ...patch } : i))
+      );
+    },
+    []
+  );
 
   const clearCart = React.useCallback(() => {
     setCartItems([]);
@@ -255,7 +261,7 @@ export function StorefrontProvider({
       addToCart,
       updateCartQuantity,
       removeFromCart,
-      markPrescriptionUploaded,
+      annotateCartItem,
       clearCart,
       toggleWishlist,
       placeOrder,
@@ -282,7 +288,7 @@ export function StorefrontProvider({
       addToCart,
       updateCartQuantity,
       removeFromCart,
-      markPrescriptionUploaded,
+      annotateCartItem,
       clearCart,
       toggleWishlist,
       placeOrder,

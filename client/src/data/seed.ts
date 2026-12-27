@@ -1,4 +1,5 @@
 import type {
+  LocalizedText,
   AppNotification,
   Branch,
   Brand,
@@ -812,6 +813,14 @@ export const SEED_BRANCHES: Branch[] = [
   },
 ];
 
+export const SEED_SUEZ_DISTRICTS: LocalizedText[] = [
+  { ar: "حي فيصل", en: "Faisal District" },
+  { ar: "حي السويس", en: "Suez District" },
+  { ar: "حي الأربعين", en: "El-Arbaeen District" },
+  { ar: "بورتوفيق", en: "Port Tawfik" },
+  { ar: "الملاحة", en: "El-Malaha" },
+];
+
 export const SEED_ORDERS: Order[] = [
   {
     id: "ord-1",
@@ -861,6 +870,7 @@ export const SEED_ORDERS: Order[] = [
     items: [
       {
         productId: "prod-pharco-antibiotic",
+        prescriptionFileName: "rx-2026-1038.jpg",
         name: { ar: "مضاد حيوي واسع المجال (كبسولات)", en: "Broad-Spectrum Antibiotic" },
         quantity: 1,
         price: 135,

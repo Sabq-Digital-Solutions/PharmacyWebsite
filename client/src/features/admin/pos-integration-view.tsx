@@ -212,9 +212,7 @@ export function AdminPosIntegrationView() {
   // 3-step Manual Import Wizard state (Figma 28:46483..28:46992)
   const [importStep, setImportStep] = React.useState<1 | 2 | 3>(1);
   const [importBranchId, setImportBranchId] = React.useState("br-suz-03");
-  const [importFileName, setImportFileName] = React.useState(
-    "faisal_pos_sales_2026_12_27.csv"
-  );
+  const [importFileName, setImportFileName] = React.useState("");
 
   // Sync Log & Sales Explorer filters
   const [syncFilter, setSyncFilter] = React.useState("all");
@@ -962,13 +960,14 @@ export function AdminPosIntegrationView() {
                     : "Selected import file (.csv / .xlsx)"}
                 </p>
                 <Input
-                  value={importFileName}
-                  onChange={(e) => setImportFileName(e.target.value)}
-                  className="max-w-sm text-center font-mono text-xs"
+                  type="file"
+                  accept=".csv,.xlsx"
+                  onChange={(e) => setImportFileName(e.target.files?.[0]?.name ?? "")}
+                  className="max-w-sm text-xs"
                 />
               </div>
               <div className="flex justify-end">
-                <Button type="button" onClick={() => setImportStep(2)}>
+                <Button type="button" disabled={!importFileName} onClick={() => setImportStep(2)}>
                   {isAr ? "التالي: مطابقة الأعمدة" : "Next: Field Mapping"}
                 </Button>
               </div>

@@ -7,6 +7,23 @@ import { z } from "zod";
 
 export const egyptianPhoneRegex = /^01[0125][0-9]{8}$/;
 
+export const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
+
+/** Prescriptions and insurance documents: image or PDF, up to 5 MB. */
+export function isAcceptedUpload(file: File): boolean {
+  const isAllowedType =
+    file.type.startsWith("image/") || file.type === "application/pdf";
+  return isAllowedType && file.size <= MAX_UPLOAD_BYTES;
+}
+
+export const checkoutSchema = z.object({
+  fullName: z.string().trim().min(3, "minLength"),
+  phone: z.string().trim().regex(egyptianPhoneRegex, "invalidPhone"),
+  email: z.union([z.literal(""), z.string().trim().email("invalidEmail")]),
+  street: z.string().trim().min(3, "required"),
+  building: z.string().trim().min(1, "required"),
+});
+
 export const signInSchema = z.object({
   email: z
     .string()

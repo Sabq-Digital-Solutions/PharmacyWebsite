@@ -20,6 +20,7 @@ import {
   ADMIN_SEED_TRANSFERS,
   ADMIN_SEED_USERS,
 } from "@/data/admin-seed";
+import { canAccessPath } from "@/lib/admin-access";
 import type {
   AdminAuditEntry,
   AdminBranch,
@@ -38,6 +39,7 @@ import type {
   AdminPosFailedRecord,
   AdminProduct,
   AdminRoleDefinition,
+  AdminStaffIdentity,
   AdminStockTransfer,
   AdminTransferStatus,
   AdminUser,
@@ -45,7 +47,10 @@ import type {
   AdminUserStatus,
 } from "@/types/admin";
 
+type AuditEntryInput = Omit<AdminAuditEntry, "id" | "timestamp" | "actor">;
+
 interface AdminContextValue {
+  staff: AdminStaffIdentity;
   sidebarCollapsed: boolean;
   setSidebarCollapsed: React.Dispatch<React.SetStateAction<boolean>>;
   selectedBranchId: string;
@@ -108,12 +113,18 @@ interface AdminContextValue {
   markAllNotificationsRead: () => void;
 
   auditLog: AdminAuditEntry[];
-  appendAudit: (entry: Omit<AdminAuditEntry, "id" | "timestamp">) => void;
+  appendAudit: (entry: AuditEntryInput) => void;
 }
 
 const AdminContext = React.createContext<AdminContextValue | null>(null);
 
-export function AdminProvider({ children }: { children: React.ReactNode }) {
+export function AdminProvider({
+  staff,
+  children,
+}: {
+  staff: AdminStaffIdentity;
+  children: React.ReactNode;
+}) {
   const idCounter = React.useRef(100);
   const nextId = (prefix: string) => `${prefix}-${idCounter.current++}`;
 
@@ -143,19 +154,19 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
   const [offersCoupons, setOffersCoupons] = React.useState<AdminOfferCoupon[]>(
     ADMIN_SEED_OFFERS_COUPONS
   );
-  const [notifications, setNotifications] = React.useState<AdminNotificationItem[]>(
+  const [allNotifications, setNotifications] = React.useState<AdminNotificationItem[]>(
     ADMIN_SEED_NOTIFICATIONS
   );
   const [auditLog, setAuditLog] = React.useState<AdminAuditEntry[]>(ADMIN_SEED_AUDIT_LOG);
 
   const appendAudit = React.useCallback(
-    (entry: Omit<AdminAuditEntry, "id" | "timestamp">) => {
+    (entry: AuditEntryInput) => {
       setAuditLog((prev) => [
-        { ...entry, id: nextId("aud"), timestamp: "الآن" },
+        { ...entry, actor: staff.name, id: nextId("aud"), timestamp: "الآن" },
         ...prev,
       ]);
     },
-    []
+    [staff.name]
   );
 
   const refreshData = React.useCallback(() => {
@@ -169,7 +180,6 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
     (b: Omit<AdminBranch, "id">) => {
       setBranches((prev) => [...prev, { ...b, id: nextId("br") }]);
       appendAudit({
-        actor: "د. محمود عمران",
         module: "الفروع",
         action: `إضافة فرع جديد: ${b.name}`,
         target: b.code,
@@ -201,7 +211,6 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
         ...prev,
       ]);
       appendAudit({
-        actor: "د. محمود عمران",
         module: "المستخدمون",
         action: `إضافة مستخدم جديد: ${u.name}`,
         target: u.email,
@@ -249,7 +258,6 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
         ...prev,
       ]);
       appendAudit({
-        actor: "د. محمود عمران",
         module: "المنتجات",
         action: `إضافة منتج جديد: ${p.name}`,
         target: p.sku,
@@ -286,7 +294,6 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
         ...prev,
       ]);
       appendAudit({
-        actor: "د. محمود عمران",
         module: "المنتجات",
         action: `استيراد ملف منتجات (${j.importedRows}/${j.totalRows})`,
         target: j.fileName,
@@ -320,7 +327,6 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
         })
       );
       appendAudit({
-        actor: "د. محمود عمران",
         module: "المخزون",
         action: `تسوية مخزون (${delta >= 0 ? "+" : ""}${delta}) — ${reason}`,
         target: recordId,
@@ -345,7 +351,6 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
         ...prev,
       ]);
       appendAudit({
-        actor: "د. محمود عمران",
         module: "المخزون",
         action: `إنشاء تحويل مخزون من ${t.fromLocation} إلى ${t.toLocation}`,
         target: ref,
@@ -371,7 +376,6 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
         prev.map((o) => (o.id === id ? { ...o, status } : o))
       );
       appendAudit({
-        actor: "د. محمود عمران",
         module: "الطلبات",
         action: `تحديث حالة الطلب إلى ${status}`,
         target: id,
@@ -424,7 +428,6 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
         )
       );
       appendAudit({
-        actor: "د. محمود عمران",
         module: "التأمين",
         action: `تحديث مراجعة طلب التأمين إلى ${status}`,
         target: id,
@@ -457,7 +460,6 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
         ...prev,
       ]);
       appendAudit({
-        actor: "د. محمود عمران",
         module: "POS",
         action: `تشغيل مزامنة يدوية لفرع ${targetBranch.name}`,
         target: batchCode,
@@ -504,6 +506,11 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
     setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
   }, []);
 
+  const notifications = React.useMemo(
+    () => allNotifications.filter((n) => canAccessPath(staff.role, n.href)),
+    [allNotifications, staff.role]
+  );
+
   const unreadCount = React.useMemo(
     () => notifications.filter((n) => !n.read).length,
     [notifications]
@@ -511,6 +518,7 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
 
   const value = React.useMemo<AdminContextValue>(
     () => ({
+      staff,
       sidebarCollapsed,
       setSidebarCollapsed,
       selectedBranchId,
@@ -565,6 +573,7 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
       appendAudit,
     }),
     [
+      staff,
       sidebarCollapsed,
       selectedBranchId,
       globalSearch,

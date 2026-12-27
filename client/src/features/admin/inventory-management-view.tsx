@@ -134,6 +134,7 @@ export function AdminInventoryManagementView() {
     inventory,
     transfers,
     branches,
+    users,
     adjustStock,
     createTransfer,
     updateTransferStatus,
@@ -159,11 +160,67 @@ export function AdminInventoryManagementView() {
   const [trTo, setTrTo] = React.useState("فرع حي الأربعين");
   const [trUnits, setTrUnits] = React.useState("50");
   const [trNotes, setTrNotes] = React.useState("");
+  const [trRecordId, setTrRecordId] = React.useState("");
 
   // New Stock Count modal
   const [countOpen, setCountOpen] = React.useState(false);
   const [countLoc, setCountLoc] = React.useState("فرع مدينة فيصل");
   const [countScope, setCountScope] = React.useState("جميع الأصناف النشطة");
+  const [countAssignee, setCountAssignee] = React.useState("د. محمود عمران");
+
+  const sourceId = branches.find((b) => b.name === trFrom)?.id;
+  const sourceRecords = inventory.filter((r) => r.locationId === sourceId);
+  const transferRecord = sourceRecords.find((r) => r.id === trRecordId);
+
+  const handleCreateTransfer = () => {
+    const units = Number(trUnits);
+    if (trFrom === trTo) {
+      toast.error(isAr ? "موقع الإرسال والاستلام لازم يكونوا مختلفين" : "Source and destination must differ");
+      return;
+    }
+    if (!transferRecord) {
+      toast.error(isAr ? "اختار الصنف المطلوب تحويله" : "Select the product to transfer");
+      return;
+    }
+    if (!Number.isInteger(units) || units <= 0 || units > transferRecord.availableQty) {
+      toast.error(
+        isAr
+          ? `الكمية لازم تكون من 1 إلى ${transferRecord.availableQty}`
+          : `Units must be between 1 and ${transferRecord.availableQty}`
+      );
+      return;
+    }
+    createTransfer({
+      fromLocation: trFrom,
+      toLocation: trTo,
+      productName: transferRecord.productName,
+      itemsCount: 1,
+      totalUnits: units,
+      requestedBy: "د. محمود عمران",
+      notes: trNotes,
+    });
+    setTrOpen(false);
+    setTrRecordId("");
+    setTrNotes("");
+    setActiveTab("transfers");
+    toast.success(isAr ? "تم إنشاء طلب التحويل" : "Transfer created");
+  };
+
+  const handleApplyAdjustment = () => {
+    if (!adjTarget) return;
+    const delta = Number(adjDelta);
+    if (!Number.isInteger(delta) || delta === 0 || adjTarget.physicalQty + delta < 0) {
+      toast.error(isAr ? "أدخل فرق صحيح لا يجعل الرصيد بالسالب" : "Enter a non-zero delta that keeps stock at or above zero");
+      return;
+    }
+    if (!adjReason.trim()) {
+      toast.error(isAr ? "سبب التسوية مطلوب" : "Adjustment reason is required");
+      return;
+    }
+    adjustStock(adjTarget.id, delta, adjReason.trim());
+    toast.success(isAr ? "تمت تسوية الرصيد وتسجيلها بالتدقيق" : "Balance adjusted");
+    setAdjTarget(null);
+  };
 
   const tabs: AdminTabOption<InventorySubTab>[] = [
     { id: "overview", label: isAr ? "نظرة عامة" : "Overview", icon: LayoutGrid },
@@ -498,7 +555,12 @@ export function AdminInventoryManagementView() {
                     <TableCell className="font-mono text-xs font-bold text-primary">{tr.reference}</TableCell>
                     <TableCell className="text-xs">{tr.fromLocation}</TableCell>
                     <TableCell className="text-xs font-semibold text-primary">{tr.toLocation}</TableCell>
-                    <TableCell className="font-mono text-xs">{tr.itemsCount} / {tr.totalUnits}</TableCell>
+                    <TableCell className="font-mono text-xs">
+                      {tr.itemsCount} / {tr.totalUnits}
+                      {tr.productName && (
+                        <span className="block font-sans text-muted-foreground">{tr.productName}</span>
+                      )}
+                    </TableCell>
                     <TableCell className="text-xs">{tr.requestedBy}</TableCell>
                     <TableCell>{transferBadge(tr.status)}</TableCell>
                     <TableCell>
@@ -810,15 +872,7 @@ export function AdminInventoryManagementView() {
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setAdjTarget(null)}>{isAr ? "إلغاء" : "Cancel"}</Button>
-            <Button
-              onClick={() => {
-                if (adjTarget) {
-                  adjustStock(adjTarget.id, Number(adjDelta) || 0, adjReason);
-                  toast.success(isAr ? "تمت تسوية الرصيد وتسجيلها بالتدقيق" : "Balance adjusted");
-                }
-                setAdjTarget(null);
-              }}
-            >
+            <Button onClick={handleApplyAdjustment}>
               {isAr ? "تأكيد التسوية" : "Apply Adjustment"}
             </Button>
           </DialogFooter>
@@ -851,6 +905,21 @@ export function AdminInventoryManagementView() {
               </Select>
             </div>
             <div className="flex flex-col gap-1.5">
+              <Label>{isAr ? "الصنف" : "Product"}</Label>
+              <Select value={trRecordId} onValueChange={setTrRecordId}>
+                <SelectTrigger>
+                  <SelectValue placeholder={isAr ? "اختار الصنف من موقع الإرسال" : "Pick a product from the source"} />
+                </SelectTrigger>
+                <SelectContent>
+                  {sourceRecords.map((r) => (
+                    <SelectItem key={r.id} value={r.id}>
+                      {r.productName} ({r.availableQty})
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="flex flex-col gap-1.5">
               <Label>{isAr ? "إجمالي الوحدات" : "Total Units"}</Label>
               <Input type="number" value={trUnits} onChange={(e) => setTrUnits(e.target.value)} />
             </div>
@@ -861,21 +930,7 @@ export function AdminInventoryManagementView() {
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setTrOpen(false)}>{isAr ? "إلغاء" : "Cancel"}</Button>
-            <Button
-              onClick={() => {
-                createTransfer({
-                  fromLocation: trFrom,
-                  toLocation: trTo,
-                  itemsCount: 3,
-                  totalUnits: Number(trUnits) || 20,
-                  requestedBy: "د. محمود عمران",
-                  notes: trNotes,
-                });
-                setTrOpen(false);
-                setActiveTab("transfers");
-                toast.success(isAr ? "تم إنشاء طلب التحويل" : "Transfer created");
-              }}
-            >
+            <Button onClick={handleCreateTransfer}>
               {isAr ? "إنشاء التحويل" : "Create Transfer"}
             </Button>
           </DialogFooter>
@@ -902,10 +957,20 @@ export function AdminInventoryManagementView() {
               <Label>{isAr ? "نطاق الأصناف" : "Scope"}</Label>
               <Input value={countScope} onChange={(e) => setCountScope(e.target.value)} />
             </div>
+            <div className="flex flex-col gap-1.5">
+              <Label>{isAr ? "المسؤول عن الجرد" : "Assignee"}</Label>
+              <Select value={countAssignee} onValueChange={setCountAssignee}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {users.map((u) => (<SelectItem key={u.id} value={u.name}>{u.name}</SelectItem>))}
+                </SelectContent>
+              </Select>
+            </div>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setCountOpen(false)}>{isAr ? "إلغاء" : "Cancel"}</Button>
             <Button
+              disabled={!countScope.trim()}
               onClick={() => {
                 setCounts((prev) => [
                   {
@@ -916,7 +981,7 @@ export function AdminInventoryManagementView() {
                     countedItems: 0,
                     totalItems: 180,
                     varianceUnits: 0,
-                    assignee: "د. محمود عمران",
+                    assignee: countAssignee,
                     status: "in_progress",
                     date: "2026-12-27",
                   },

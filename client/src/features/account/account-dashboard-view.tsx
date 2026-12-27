@@ -57,8 +57,14 @@ import {
 import { PageBreadcrumb } from "@/components/shared/page-breadcrumb";
 import { useStorefront } from "@/components/shared/storefront-context";
 import { OrderStatusBadge } from "@/features/orders/order-status-badge";
-import { SEED_DEMO_USER } from "@/data/seed";
-import type { Locale, MedicationReminder, SavedAddress } from "@/types/domain";
+import { SEED_DEMO_USER, SEED_SUEZ_DISTRICTS } from "@/data/seed";
+import { addressSchema, egyptianPhoneRegex } from "@/lib/validators";
+import type {
+  Locale,
+  MedicationReminder,
+  ReminderChannel,
+  SavedAddress,
+} from "@/types/domain";
 
 type AccountTab = "overview" | "profile" | "addresses" | "reminders" | "security";
 type ReminderFilter = "all" | "active" | "paused";
@@ -114,6 +120,8 @@ export function AccountDashboardView() {
   const [addrDistrict, setAddrDistrict] = React.useState("");
   const [addrStreet, setAddrStreet] = React.useState("");
   const [addrBuilding, setAddrBuilding] = React.useState("");
+  const [addrFloor, setAddrFloor] = React.useState("");
+  const [addrApartment, setAddrApartment] = React.useState("");
   const [addrPhone, setAddrPhone] = React.useState(SEED_DEMO_USER.phone);
   const [addrIsDefault, setAddrIsDefault] = React.useState(false);
 
@@ -199,6 +207,8 @@ export function AccountDashboardView() {
     setAddrDistrict("");
     setAddrStreet("");
     setAddrBuilding("");
+    setAddrFloor("");
+    setAddrApartment("");
     setAddrPhone(profilePhone);
     setAddrIsDefault(false);
     setAddrModalOpen(true);
@@ -207,28 +217,42 @@ export function AccountDashboardView() {
   const openEditAddress = (addr: SavedAddress) => {
     setEditingAddrId(addr.id);
     setAddrLabel(addr.label[locale]);
-    setAddrDistrict(addr.district[locale]);
+    setAddrDistrict(addr.district.ar);
     setAddrStreet(addr.street);
     setAddrBuilding(addr.building);
+    setAddrFloor(addr.floor ?? "");
+    setAddrApartment(addr.apartment ?? "");
     setAddrPhone(addr.phone);
     setAddrIsDefault(addr.isDefault);
     setAddrModalOpen(true);
   };
 
   const handleSaveAddress = () => {
-    if (!addrLabel.trim() || !addrDistrict.trim()) {
+    const parsed = addressSchema.safeParse({
+      label: addrLabel,
+      district: addrDistrict,
+      street: addrStreet,
+      building: addrBuilding,
+      floor: addrFloor,
+      apartment: addrApartment,
+      phone: addrPhone.trim(),
+      isDefault: addrIsDefault,
+    });
+    const district = SEED_SUEZ_DISTRICTS.find((d) => d.ar === addrDistrict);
+    if (!parsed.success || !district) {
       toast.error(
-        isAr ? "يرجى إدخال اسم العنوان والحي" : "Please enter label and district"
+        isAr
+          ? "يرجى إدخال اسم العنوان والحي والشارع ورقم العقار ورقم موبايل مصري صحيح"
+          : "Please enter label, district, street, building and a valid Egyptian mobile"
       );
       return;
     }
     const payload = {
-      label: { ar: addrLabel.trim(), en: addrLabel.trim() },
-      district: { ar: addrDistrict.trim(), en: addrDistrict.trim() },
-      street: addrStreet.trim() || "—",
-      building: addrBuilding.trim() || "1",
-      phone: addrPhone.trim() || profilePhone,
-      isDefault: addrIsDefault,
+      ...parsed.data,
+      label: { ar: parsed.data.label, en: parsed.data.label },
+      district,
+      floor: parsed.data.floor || undefined,
+      apartment: parsed.data.apartment || undefined,
     };
     if (editingAddrId) {
       updateAddress(editingAddrId, payload);
@@ -249,6 +273,8 @@ export function AccountDashboardView() {
     );
     setRemFreq(matchedFreq?.value ?? "daily");
     setRemDosage(rem.dosage[locale]);
+    setRemChannelAccount(rem.channels?.includes("account") ?? true);
+    setRemChannelSms(rem.channels?.includes("sms") ?? false);
     remInputRef.current?.focus();
   };
 
@@ -256,6 +282,16 @@ export function AccountDashboardView() {
     e.preventDefault();
     if (!remName.trim()) {
       toast.error(isAr ? "يرجى إدخال اسم الدواء" : "Please enter medicine name");
+      return;
+    }
+    const channels: ReminderChannel[] = [
+      ...(remChannelAccount ? (["account"] as const) : []),
+      ...(remChannelSms ? (["sms"] as const) : []),
+    ];
+    if (!remTime || channels.length === 0) {
+      toast.error(
+        isAr ? "اختر وقت التنبيه ووسيلة تنبيه واحدة على الأقل" : "Pick a time and at least one channel"
+      );
       return;
     }
     const freqObj =
@@ -268,7 +304,8 @@ export function AccountDashboardView() {
       },
       time: remTime,
       frequency: { ar: freqObj.ar, en: freqObj.en },
-      enabled: true,
+      enabled: reminders.find((r) => r.id === editingRemId)?.enabled ?? true,
+      channels,
     };
     if (editingRemId) {
       updateReminder(editingRemId, payload);
@@ -282,6 +319,18 @@ export function AccountDashboardView() {
     setRemDosage("");
     setRemTime("08:00");
     setRemFreq("daily");
+    setRemChannelAccount(true);
+    setRemChannelSms(false);
+  };
+
+  const handleSaveProfile = () => {
+    if (profileName.trim().length < 3 || !egyptianPhoneRegex.test(profilePhone.trim())) {
+      toast.error(
+        isAr ? "يرجى إدخال اسم صحيح ورقم موبايل مصري" : "Please enter a valid name and Egyptian mobile"
+      );
+      return;
+    }
+    toast.success(isAr ? "تم حفظ البيانات بنجاح" : "Profile saved");
   };
 
   const handleUpdatePassword = (e: React.FormEvent) => {
@@ -839,11 +888,7 @@ export function AccountDashboardView() {
                 <Button
                   type="button"
                   className="w-fit"
-                  onClick={() =>
-                    toast.success(
-                      isAr ? "تم حفظ البيانات بنجاح" : "Profile saved"
-                    )
-                  }
+                  onClick={handleSaveProfile}
                 >
                   {isAr ? "حفظ التعديلات" : "Save Changes"}
                 </Button>
@@ -1471,12 +1516,18 @@ export function AccountDashboardView() {
               <Label htmlFor="addr-dist">
                 {isAr ? "الحي داخل السويس" : "District in Suez"}
               </Label>
-              <Input
-                id="addr-dist"
-                value={addrDistrict}
-                onChange={(e) => setAddrDistrict(e.target.value)}
-                placeholder={isAr ? "حي فيصل / بورتوفيق / الأربعين" : "Faisal / Port Tawfik"}
-              />
+              <Select value={addrDistrict} onValueChange={setAddrDistrict}>
+                <SelectTrigger id="addr-dist" className="w-full">
+                  <SelectValue placeholder={isAr ? "اختر الحي..." : "Select district..."} />
+                </SelectTrigger>
+                <SelectContent>
+                  {SEED_SUEZ_DISTRICTS.map((d) => (
+                    <SelectItem key={d.en} value={d.ar}>
+                      {d[locale]}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
             <div className="grid grid-cols-3 gap-3">
               <div className="col-span-2 flex flex-col gap-1.5">
@@ -1495,6 +1546,26 @@ export function AccountDashboardView() {
                   value={addrBuilding}
                   onChange={(e) => setAddrBuilding(e.target.value)}
                   placeholder="14"
+                />
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="addr-floor">{isAr ? "الدور (اختياري)" : "Floor (optional)"}</Label>
+                <Input
+                  id="addr-floor"
+                  value={addrFloor}
+                  onChange={(e) => setAddrFloor(e.target.value)}
+                  placeholder="3"
+                />
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="addr-apt">{isAr ? "الشقة (اختياري)" : "Apt (optional)"}</Label>
+                <Input
+                  id="addr-apt"
+                  value={addrApartment}
+                  onChange={(e) => setAddrApartment(e.target.value)}
+                  placeholder="6"
                 />
               </div>
             </div>

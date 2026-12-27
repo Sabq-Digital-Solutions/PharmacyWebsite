@@ -40,6 +40,7 @@ import { PageBreadcrumb } from "@/components/shared/page-breadcrumb";
 import { EmptyStateCard } from "@/components/shared/empty-state-card";
 import { useStorefront } from "@/components/shared/storefront-context";
 import { SEED_PRODUCTS } from "@/data/seed";
+import { isAcceptedUpload } from "@/lib/validators";
 import type { Locale } from "@/types/domain";
 
 export function CartView() {
@@ -51,7 +52,7 @@ export function CartView() {
     cartCount,
     updateCartQuantity,
     removeFromCart,
-    markPrescriptionUploaded,
+    annotateCartItem,
   } = useStorefront();
 
   const [removeTargetId, setRemoveTargetId] = React.useState<string | null>(null);
@@ -471,7 +472,18 @@ export function CartView() {
               type="file"
               accept="image/*,.pdf"
               className="hidden"
-              onChange={(e) => setRxFileName(e.target.files?.[0]?.name ?? "")}
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                if (file && !isAcceptedUpload(file)) {
+                  toast.error(
+                    isAr ? "الملف لازم يكون صورة أو PDF بحد أقصى 5 ميجابايت" : "Use an image or PDF up to 5 MB"
+                  );
+                  e.target.value = "";
+                  setRxFileName("");
+                  return;
+                }
+                setRxFileName(file?.name ?? "");
+              }}
             />
           </div>
           <DialogFooter>
@@ -480,8 +492,14 @@ export function CartView() {
             </Button>
             <Button
               variant="accent"
+              disabled={!rxFileName}
               onClick={() => {
-                if (rxTargetId) markPrescriptionUploaded(rxTargetId);
+                if (rxTargetId) {
+                  annotateCartItem(rxTargetId, {
+                    prescriptionUploaded: true,
+                    prescriptionFileName: rxFileName,
+                  });
+                }
                 setRxTargetId(null);
                 setRxFileName("");
                 toast.success(isAr ? "تم إرفاق الروشتة بنجاح" : "Prescription attached");

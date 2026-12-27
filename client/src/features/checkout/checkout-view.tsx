@@ -37,16 +37,9 @@ import {
 import { PageBreadcrumb } from "@/components/shared/page-breadcrumb";
 import { EmptyStateCard } from "@/components/shared/empty-state-card";
 import { useStorefront } from "@/components/shared/storefront-context";
-import { SEED_PRODUCTS } from "@/data/seed";
+import { SEED_PRODUCTS, SEED_SUEZ_DISTRICTS } from "@/data/seed";
+import { checkoutSchema } from "@/lib/validators";
 import type { Locale, Order } from "@/types/domain";
-
-const SUEZ_DISTRICTS = [
-  { ar: "حي فيصل", en: "Faisal District" },
-  { ar: "حي السويس", en: "Suez District" },
-  { ar: "حي الأربعين", en: "El-Arbaeen District" },
-  { ar: "بورتوفيق", en: "Port Tawfik" },
-  { ar: "الملاحة", en: "El-Malaha" },
-];
 
 export function CheckoutView() {
   const locale = useLocale() as Locale;
@@ -54,7 +47,9 @@ export function CheckoutView() {
   const tc = useTranslations("common");
   const { status: authStatus } = useSession();
   const isGuest = authStatus !== "authenticated";
-  const { cartItems, cartCount, placeOrder, clearCart } = useStorefront();
+  const { cartItems, cartCount, addresses, addAddress, placeOrder, clearCart } =
+    useStorefront();
+  const [savedAddressId, setSavedAddressId] = React.useState("");
 
   const [fullName, setFullName] = React.useState("");
   const [phone, setPhone] = React.useState("");
@@ -86,23 +81,64 @@ export function CheckoutView() {
     (i) => i.product.fulfillmentType !== "standard"
   );
   const requiresRx = specialItems.length > 0;
+  const missingRxItems = enrichedItems.filter(
+    (i) =>
+      i.product.fulfillmentType === "prescription_required" &&
+      !i.prescriptionUploaded
+  );
+
+  const applySavedAddress = (id: string) => {
+    const saved = addresses.find((a) => a.id === id);
+    if (!saved) return;
+    setSavedAddressId(id);
+    setDistrict(saved.district.ar);
+    setStreet(saved.street);
+    setBuilding(saved.building);
+    setFloor(saved.floor ?? "");
+    setApartment(saved.apartment ?? "");
+    setPhone(saved.phone);
+    setSaveAddress(false);
+  };
 
   const handleConfirm = (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
-    if (
-      fullName.trim().length < 3 ||
-      !/^01[0125][0-9]{8}$/.test(phone.trim()) ||
-      !street.trim() ||
-      !building.trim() ||
-      !agreed
-    ) {
+    const parsed = checkoutSchema.safeParse({
+      fullName,
+      phone,
+      email: email.trim(),
+      street,
+      building,
+    });
+    if (!parsed.success || !agreed) {
       setError(
         isAr
-          ? "يرجى إكمال الاسم، رقم موبايل مصري صحيح، اسم الشارع ورقم العقار، والموافقة على الشروط والأحكام."
-          : "Please complete name, valid phone, street, building number, and agree to terms."
+          ? "يرجى إكمال الاسم، رقم موبايل مصري صحيح، اسم الشارع ورقم العقار، بريد صحيح (إن وُجد)، والموافقة على الشروط والأحكام."
+          : "Please complete name, valid phone, street, building number, a valid email if any, and agree to terms."
       );
       return;
+    }
+    if (missingRxItems.length > 0) {
+      setError(
+        isAr
+          ? "أرفق الروشتة من سلة التسوق للمنتجات التي تُصرف بروشتة قبل إتمام الطلب."
+          : "Attach a prescription from the cart for prescription-only items before placing the order."
+      );
+      return;
+    }
+    if (!isGuest && saveAddress) {
+      const districtName =
+        SEED_SUEZ_DISTRICTS.find((d) => d.ar === district) ?? SEED_SUEZ_DISTRICTS[0];
+      addAddress({
+        label: { ar: street.trim(), en: street.trim() },
+        district: districtName,
+        street: street.trim(),
+        building: building.trim(),
+        floor: floor.trim() || undefined,
+        apartment: apartment.trim() || undefined,
+        phone: phone.trim(),
+        isDefault: false,
+      });
     }
 
     const created = placeOrder({
@@ -114,6 +150,9 @@ export function CheckoutView() {
       deliveryDistrict: { ar: `${district} — السويس`, en: `${district} — Suez` },
       addressLine: `${street}، عقار ${building}${floor ? `، الدور ${floor}` : ""}${apartment ? `، شقة ${apartment}` : ""}`,
       phone: phone.trim(),
+      customerName: fullName.trim(),
+      email: email.trim() || undefined,
+      deliveryNotes: notes.trim() || undefined,
       paymentMethod,
       requiresPrescription: requiresRx,
       items: enrichedItems.map((i) => ({
@@ -122,6 +161,8 @@ export function CheckoutView() {
         quantity: i.quantity,
         price: i.product.price,
         imageUrl: i.product.imageUrl,
+        prescriptionFileName: i.prescriptionFileName,
+        pharmacistNotes: i.pharmacistNotes,
       })),
     });
 
@@ -342,6 +383,26 @@ export function CheckoutView() {
                 </p>
               </div>
 
+              {!isGuest && addresses.length > 0 ? (
+                <div className="flex flex-col gap-1.5">
+                  <Label htmlFor="chk-saved">
+                    {isAr ? "استخدم عنوانًا محفوظًا" : "Use a saved address"}
+                  </Label>
+                  <Select value={savedAddressId} onValueChange={applySavedAddress}>
+                    <SelectTrigger id="chk-saved" className="w-full">
+                      <SelectValue placeholder={isAr ? "اختر عنوانًا..." : "Choose an address..."} />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {addresses.map((a) => (
+                        <SelectItem key={a.id} value={a.id}>
+                          {a.label[locale]} — {a.district[locale]}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              ) : null}
+
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div className="flex flex-col gap-1.5">
                   <Label>{isAr ? "المحافظة" : "Governorate"}</Label>
@@ -356,7 +417,7 @@ export function CheckoutView() {
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      {SUEZ_DISTRICTS.map((d) => (
+                      {SEED_SUEZ_DISTRICTS.map((d) => (
                         <SelectItem key={d.en} value={d.ar}>
                           {d[locale]}
                         </SelectItem>
@@ -405,7 +466,7 @@ export function CheckoutView() {
                 />
               </div>
 
-              <div className="flex items-center gap-2">
+              <div className={isGuest ? "hidden" : "flex items-center gap-2"}>
                 <Checkbox
                   id="save-addr"
                   checked={saveAddress}
@@ -491,9 +552,13 @@ export function CheckoutView() {
                     <span className="font-semibold text-foreground">{product.name[locale]}</span>
                     <Badge variant={product.fulfillmentType === "prescription_required" ? "info" : "warning"}>
                       {product.fulfillmentType === "prescription_required"
-                        ? isAr
-                          ? "تم إرفاق الروشتة — قيد التحقق"
-                          : "Rx Attached — Pending"
+                        ? missingRxItems.some((i) => i.product.id === product.id)
+                          ? isAr
+                            ? "الروشتة غير مرفقة"
+                            : "Prescription missing"
+                          : isAr
+                            ? "تم إرفاق الروشتة — قيد التحقق"
+                            : "Rx Attached — Pending"
                         : isAr
                           ? "قيد مراجعة الصيدلي"
                           : "Pending Review"}

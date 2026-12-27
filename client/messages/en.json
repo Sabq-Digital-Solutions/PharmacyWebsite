@@ -150,5 +150,11 @@
     "invalidOtp": "Verification code must be 6 digits",
     "fileRequired": "Please upload a prescription or document",
     "minLength": "Input is too short"
+  },
+  "adminAccess": {
+    "staffRequired": "This account can't open the dashboard. Sign in with a staff account.",
+    "deniedTitle": "You don't have access to this page",
+    "deniedDescription": "Your role can't open this section. Ask the system owner if you need access.",
+    "backToOverview": "Back to overview"
   }
 }

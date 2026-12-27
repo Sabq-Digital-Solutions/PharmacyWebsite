@@ -14,6 +14,7 @@ import {
   UserPlus,
 } from "lucide-react";
 import { useLocale } from "next-intl";
+import { toast } from "sonner";
 import { Link } from "@/i18n/navigation";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -38,6 +39,17 @@ export function TrackOrderView() {
   const [error, setError] = React.useState("");
   const [notFound, setNotFound] = React.useState(false);
   const [foundOrder, setFoundOrder] = React.useState<Order | null>(null);
+
+  const handleSendCode = () => {
+    if (!/^01[0125][0-9]{8}$/.test(phone.trim())) {
+      setError(
+        isAr ? "أدخل رقم موبايل مصري صحيح لإرسال الرمز." : "Enter a valid Egyptian mobile to receive the code."
+      );
+      return;
+    }
+    setError("");
+    toast.success(isAr ? "تم إرسال رمز التحقق (تجريبي)" : "Verification code sent (demo)");
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -146,14 +158,21 @@ export function TrackOrderView() {
                 {isAr ? "رمز التحقق الأمني" : "Security Verification Code"}{" "}
                 <span className="text-destructive">*</span>
               </Label>
-              <Input
-                id="trk-otp"
-                dir="ltr"
-                value={otp}
-                onChange={(e) => setOtp(e.target.value)}
-                placeholder="••••••"
-                className="font-mono tracking-widest"
-              />
+              <div className="flex gap-2">
+                <Input
+                  id="trk-otp"
+                  dir="ltr"
+                  inputMode="numeric"
+                  maxLength={6}
+                  value={otp}
+                  onChange={(e) => setOtp(e.target.value)}
+                  placeholder="••••••"
+                  className="font-mono tracking-widest"
+                />
+                <Button type="button" variant="outline" onClick={handleSendCode}>
+                  {isAr ? "إرسال الرمز" : "Send code"}
+                </Button>
+              </div>
             </div>
 
             <Button type="submit" variant="default" size="lg" className="mt-1 w-full gap-2 font-bold">

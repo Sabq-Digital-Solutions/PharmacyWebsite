@@ -1,4 +1,5 @@
 import { setRequestLocale } from "next-intl/server";
+import { AdminModuleGuard } from "@/features/admin/admin-module-guard";
 import { AdminOverviewView } from "@/features/admin/overview-view";
 
 export default async function AdminOverviewPage({
@@ -8,5 +9,9 @@ export default async function AdminOverviewPage({
 }) {
   const { locale } = await params;
   setRequestLocale(locale);
-  return <AdminOverviewView />;
+  return (
+    <AdminModuleGuard locale={locale} moduleId="overview">
+      <AdminOverviewView />
+    </AdminModuleGuard>
+  );
 }

@@ -31,6 +31,15 @@ export function MyOrdersView() {
   const [tab, setTab] = React.useState("all");
   const [query, setQuery] = React.useState("");
   const [dateFilter, setDateFilter] = React.useState("all");
+  const [sinceDate, setSinceDate] = React.useState("");
+
+  const handleDateFilter = (value: string) => {
+    setDateFilter(value);
+    const days = value === "30d" ? 30 : value === "90d" ? 90 : 0;
+    setSinceDate(
+      days ? new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 10) : ""
+    );
+  };
 
   const activeCount = orders.filter(
     (o) => !["delivered", "cancelled", "rejected"].includes(o.status)
@@ -43,13 +52,17 @@ export function MyOrdersView() {
       if (tab === "active" && ["delivered", "cancelled", "rejected"].includes(o.status)) {
         return false;
       }
+      if (tab === "rejected" && o.status === "cancelled") {
+        return true;
+      }
       if (tab !== "all" && tab !== "active" && o.status !== tab) {
         return false;
       }
+      if (sinceDate && o.createdAt < sinceDate) return false;
       if (!q) return true;
       return o.orderNumber.toLowerCase().includes(q);
     });
-  }, [orders, query, tab]);
+  }, [orders, query, sinceDate, tab]);
 
   const handleReorder = (order: Order) => {
     order.items.forEach((item) => addToCart(item.productId, item.quantity));
@@ -136,7 +149,7 @@ export function MyOrdersView() {
             />
           </div>
 
-          <Select value={dateFilter} onValueChange={setDateFilter}>
+          <Select value={dateFilter} onValueChange={handleDateFilter}>
             <SelectTrigger className="w-full sm:w-44">
               <SelectValue />
             </SelectTrigger>
@@ -153,7 +166,7 @@ export function MyOrdersView() {
             onClick={() => {
               setTab("all");
               setQuery("");
-              setDateFilter("all");
+              handleDateFilter("all");
             }}
           >
             {isAr ? "مسح الفلاتر" : "Clear Filters"}
@@ -170,6 +183,7 @@ export function MyOrdersView() {
           onAction={() => {
             setTab("all");
             setQuery("");
+            handleDateFilter("all");
           }}
         />
       ) : (

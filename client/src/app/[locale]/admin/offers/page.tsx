@@ -1,6 +1,6 @@
 import { setRequestLocale } from "next-intl/server";
 import { AdminModuleGuard } from "@/features/admin/admin-module-guard";
-import { AdminOffersCouponsView } from "@/features/admin/admin-secondary-views";
+import { AdminOffersCouponsView } from "@/features/admin/offers-coupons-view";
 
 export default async function AdminOffersPage({
   params,

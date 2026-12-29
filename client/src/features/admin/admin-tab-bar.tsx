@@ -28,7 +28,7 @@ export function AdminTabBar<T extends string>({
   onChange,
 }: AdminTabBarProps<T>) {
   return (
-    <div className="no-scrollbar flex items-center gap-1 overflow-x-auto border-b border-border">
+    <div className="flex flex-wrap items-center gap-x-1 gap-y-1 border-b border-border">
       {tabs.map((tab) => {
         const Icon = tab.icon;
         const active = value === tab.id;
@@ -39,7 +39,7 @@ export function AdminTabBar<T extends string>({
             variant="ghost"
             size="sm"
             onClick={() => onChange(tab.id)}
-            className={`relative h-10 shrink-0 gap-1.5 rounded-none border-0 px-3 text-xs whitespace-nowrap active:translate-y-0 ${
+            className={`relative h-9 shrink-0 gap-1.5 rounded-none border-0 px-2.5 text-xs whitespace-nowrap active:translate-y-0 ${
               active
                 ? "font-bold text-primary hover:bg-transparent after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:bg-primary"
                 : "font-medium text-muted-foreground hover:bg-secondary/60 hover:text-primary"

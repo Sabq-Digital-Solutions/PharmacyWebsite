@@ -12,5 +12,5 @@ interface AdminModuleGuardProps {
 /** Page-level check: a module's view is only rendered for a role that may open it. */
 export async function AdminModuleGuard({ locale, moduleId, children }: AdminModuleGuardProps) {
   const staff = await requireStaff(locale, getModulePath(moduleId));
-  return canAccessModule(staff.role, moduleId) ? children : <AdminAccessDenied />;
+  return canAccessModule(staff.role, moduleId) ? children : <AdminAccessDenied staff={staff} />;
 }

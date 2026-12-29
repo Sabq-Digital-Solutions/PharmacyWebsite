@@ -1,6 +1,6 @@
 import { setRequestLocale } from "next-intl/server";
 import { AdminModuleGuard } from "@/features/admin/admin-module-guard";
-import { AdminNotificationsCenterView } from "@/features/admin/admin-secondary-views";
+import { AdminNotificationsCenterView } from "@/features/admin/notifications-center-view";
 
 export default async function AdminNotificationsPage({
   params,

@@ -292,6 +292,8 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
             <div className="relative hidden max-w-md flex-1 md:block">
               <Search className="pointer-events-none absolute top-1/2 inset-s-3 size-4 -translate-y-1/2 text-muted-foreground" />
               <Input
+                id="admin-global-search"
+                name="globalSearch"
                 type="search"
                 value={globalSearch}
                 onChange={(e) => setGlobalSearch(e.target.value)}
@@ -304,11 +306,16 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
               />
             </div>
 
-            {/* Branch Switcher */}
+            {/* Branch Switcher (compact & fluid on mobile so it never overlaps topbar icons) */}
             <Select value={selectedBranchId} onValueChange={setSelectedBranchId}>
-              <SelectTrigger className="h-9.5 w-44 bg-background text-xs font-semibold text-primary sm:w-52">
+              <SelectTrigger
+                aria-label={isAr ? "اختيار الفرع" : "Select branch"}
+                className="h-9.5 min-w-0 max-w-36 flex-1 bg-background text-xs font-semibold text-primary sm:max-w-none sm:w-52 sm:flex-none"
+              >
                 <Building2 className="size-3.5 shrink-0 text-info" />
-                <SelectValue />
+                <span className="min-w-0 truncate">
+                  <SelectValue />
+                </span>
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">

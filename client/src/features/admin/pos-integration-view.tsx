@@ -677,16 +677,16 @@ export function AdminPosIntegrationView() {
               </Button>
             </div>
             <div className="overflow-x-auto">
-              <Table>
+              <Table className="[&_td]:px-2.5 [&_th]:px-2.5">
                 <TableHeader>
                   <TableRow>
                     <TableHead>{isAr ? "رقم الدفعة" : "Batch #"}</TableHead>
                     <TableHead>{isAr ? "الفرع" : "Branch"}</TableHead>
                     <TableHead>{isAr ? "طريقة النقل" : "Method"}</TableHead>
-                    <TableHead>{isAr ? "نظام POS الخارجي" : "POS System"}</TableHead>
+                    <TableHead>{isAr ? "نظام POS" : "POS System"}</TableHead>
                     <TableHead>{isAr ? "الوقت" : "Timestamp"}</TableHead>
-                    <TableHead>{isAr ? "المستلمة" : "Received"}</TableHead>
-                    <TableHead>{isAr ? "الناجحة / الفاشلة" : "OK / Failed"}</TableHead>
+                    <TableHead>{isAr ? "المستلمة" : "Rcvd"}</TableHead>
+                    <TableHead>{isAr ? "ناجح / فاشل" : "OK / Fail"}</TableHead>
                     <TableHead>{isAr ? "الحالة" : "Status"}</TableHead>
                     <TableHead>{isAr ? "إجراء" : "Action"}</TableHead>
                   </TableRow>
@@ -694,10 +694,10 @@ export function AdminPosIntegrationView() {
                 <TableBody>
                   {posBatches.map((b) => (
                     <TableRow key={b.id}>
-                      <TableCell className="font-mono text-xs font-bold text-info">
+                      <TableCell className="font-mono text-[11px] font-bold text-info">
                         {b.batchCode}
                       </TableCell>
-                      <TableCell>
+                      <TableCell className="whitespace-normal">
                         <p className="text-xs font-bold">{b.branchName}</p>
                         <p className="font-mono text-[10px] text-muted-foreground">
                           ({b.branchCode})
@@ -711,15 +711,17 @@ export function AdminPosIntegrationView() {
                               : "Auto Sync"
                             : b.method === "manual_excel"
                               ? isAr
-                                ? "استيراد يدوي Excel"
+                                ? "استيراد يدوي"
                                 : "Manual Excel"
                               : isAr
                                 ? "غير مهيأ"
                                 : "Unconfigured"}
                         </Badge>
                       </TableCell>
-                      <TableCell className="text-xs">{b.posSystem}</TableCell>
-                      <TableCell className="font-mono text-xs">
+                      <TableCell className="max-w-32 text-xs whitespace-normal">
+                        {b.posSystem}
+                      </TableCell>
+                      <TableCell className="font-mono text-[11px] whitespace-nowrap">
                         {b.timestamp}
                       </TableCell>
                       <TableCell className="font-mono text-xs font-semibold">

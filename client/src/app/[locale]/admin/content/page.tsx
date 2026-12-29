@@ -1,6 +1,6 @@
 import { setRequestLocale } from "next-intl/server";
 import { AdminModuleGuard } from "@/features/admin/admin-module-guard";
-import { AdminContentManagementView } from "@/features/admin/admin-secondary-views";
+import { AdminContentManagementView } from "@/features/admin/content-management-view";
 
 export default async function AdminContentPage({
   params,

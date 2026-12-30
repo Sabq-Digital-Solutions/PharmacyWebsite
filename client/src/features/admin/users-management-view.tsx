@@ -13,7 +13,9 @@ import {
   UserPlus,
   UserX,
   Users,
+  History,
 } from "lucide-react";
+import { AdminTabBar } from "@/features/admin/admin-tab-bar";
 import { useLocale } from "next-intl";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -131,27 +133,16 @@ export function AdminUsersManagementView() {
         </div>
       </div>
 
-      {/* Sub-Tabs matching Figma 28:1849 segmented bar */}
-      <div className="no-scrollbar flex w-fit max-w-full items-center gap-1 overflow-x-auto rounded-xl border border-border bg-card p-1">
-        {(
-          [
-            { id: "list", ar: "قائمة المستخدمين", en: "Users Directory" },
-            { id: "roles", ar: "الأدوار والصلاحيات", en: "Roles & Permissions" },
-            { id: "branches", ar: "صلاحيات الفروع", en: "Branch Access" },
-            { id: "audit", ar: "سجل النشاط والتدقيق", en: "Activity & Audit Log" },
-          ] as const
-        ).map((tab) => (
-          <Button
-            key={tab.id}
-            type="button"
-            size="sm"
-            variant={activeTab === tab.id ? "default" : "ghost"}
-            onClick={() => setActiveTab(tab.id)}
-          >
-            {isAr ? tab.ar : tab.en}
-          </Button>
-        ))}
-      </div>
+      <AdminTabBar
+        tabs={[
+          { id: "list", label: isAr ? "قائمة المستخدمين" : "Users Directory", icon: Users },
+          { id: "roles", label: isAr ? "الأدوار والصلاحيات" : "Roles & Permissions", icon: Shield },
+          { id: "branches", label: isAr ? "صلاحيات الفروع" : "Branch Access", icon: Building2 },
+          { id: "audit", label: isAr ? "سجل النشاط والتدقيق" : "Activity & Audit Log", icon: History },
+        ]}
+        value={activeTab}
+        onChange={setActiveTab}
+      />
 
       {/* TAB 1: USERS DIRECTORY */}
       {activeTab === "list" ? (

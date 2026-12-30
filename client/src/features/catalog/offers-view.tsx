@@ -1,7 +1,16 @@
 "use client";
 
 import * as React from "react";
-import { AlertTriangle, Calendar, Tag, Truck } from "lucide-react";
+import {
+  AlertTriangle,
+  Calendar,
+  Tag,
+  Truck,
+  Sparkles,
+  Pill,
+  Baby,
+} from "lucide-react";
+import { TabBar } from "@/components/shared/tab-bar";
 import { useLocale } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { Button } from "@/components/ui/button";
@@ -15,10 +24,10 @@ import { SEED_OFFERS, SEED_PRODUCTS } from "@/data/seed";
 import type { Locale, Offer } from "@/types/domain";
 
 const OFFER_TABS = [
-  { id: "all", ar: "كل العروض", en: "All Offers" },
-  { id: "cat-skincare", ar: "العناية بالبشرة", en: "Skin Care" },
-  { id: "cat-vitamins", ar: "الفيتامينات", en: "Vitamins" },
-  { id: "cat-mom-baby", ar: "الأم والطفل", en: "Mom & Baby" },
+  { id: "all", ar: "كل العروض", en: "All Offers", icon: Tag },
+  { id: "cat-skincare", ar: "العناية بالبشرة", en: "Skin Care", icon: Sparkles },
+  { id: "cat-vitamins", ar: "الفيتامينات", en: "Vitamins", icon: Pill },
+  { id: "cat-mom-baby", ar: "الأم والطفل", en: "Mom & Baby", icon: Baby },
 ];
 
 export function OffersView() {
@@ -62,20 +71,12 @@ export function OffersView() {
 
       {/* Category Filter Strip */}
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card p-3.5">
-        <div className="flex flex-wrap items-center gap-2">
-          {OFFER_TABS.map((tab) => (
-            <Button
-              key={tab.id}
-              type="button"
-              size="sm"
-              variant={selectedCat === tab.id ? "default" : "outline"}
-              onClick={() => setSelectedCat(tab.id)}
-              className="h-9 px-4 text-xs font-semibold"
-            >
-              {isAr ? tab.ar : tab.en}
-            </Button>
-          ))}
-        </div>
+        <TabBar
+          className="w-auto flex-1"
+          tabs={OFFER_TABS.map((tab) => ({ id: tab.id, label: isAr ? tab.ar : tab.en, icon: tab.icon }))}
+          value={selectedCat}
+          onChange={setSelectedCat}
+        />
 
         <Link
           href="/offers/vitamins-immunity-offer"

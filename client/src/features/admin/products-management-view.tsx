@@ -17,7 +17,11 @@ import {
   RotateCcw,
   Search,
   Upload,
+  LayoutGrid,
+  Tag,
+  History,
 } from "lucide-react";
+import { AdminTabBar } from "@/features/admin/admin-tab-bar";
 import { useSearchParams } from "next/navigation";
 import { useLocale } from "next-intl";
 import { toast } from "sonner";
@@ -190,27 +194,16 @@ export function AdminProductsManagementView() {
         </div>
       </div>
 
-      {/* Sub-Tabs matching Figma 28:5042 segmented bar */}
-      <div className="no-scrollbar flex w-fit max-w-full items-center gap-1 overflow-x-auto rounded-xl border border-border bg-card p-1">
-        {(
-          [
-            { id: "products", ar: "قائمة المنتجات", en: "Products List" },
-            { id: "categories", ar: "التصنيفات", en: "Categories" },
-            { id: "brands", ar: "العلامات التجارية", en: "Brands" },
-            { id: "imports", ar: "سجل عمليات الاستيراد", en: "Import History" },
-          ] as const
-        ).map((tab) => (
-          <Button
-            key={tab.id}
-            type="button"
-            size="sm"
-            variant={activeTab === tab.id ? "default" : "ghost"}
-            onClick={() => setActiveTab(tab.id)}
-          >
-            {isAr ? tab.ar : tab.en}
-          </Button>
-        ))}
-      </div>
+      <AdminTabBar
+        tabs={[
+          { id: "products", label: isAr ? "قائمة المنتجات" : "Products List", icon: Package },
+          { id: "categories", label: isAr ? "التصنيفات" : "Categories", icon: LayoutGrid },
+          { id: "brands", label: isAr ? "العلامات التجارية" : "Brands", icon: Tag },
+          { id: "imports", label: isAr ? "سجل عمليات الاستيراد" : "Import History", icon: History },
+        ]}
+        value={activeTab}
+        onChange={setActiveTab}
+      />
 
       {/* TAB 1: PRODUCTS LIST */}
       {activeTab === "products" ? (

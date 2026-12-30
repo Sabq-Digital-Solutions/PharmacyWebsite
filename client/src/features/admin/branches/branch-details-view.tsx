@@ -1,7 +1,22 @@
 "use client";
 
 import * as React from "react";
-import { AlertTriangle, ArrowLeftRight, Pencil, RefreshCw, Store, Truck, Upload } from "lucide-react";
+import {
+  AlertTriangle,
+  ArrowLeftRight,
+  Pencil,
+  RefreshCw,
+  Store,
+  Truck,
+  Upload,
+  LayoutGrid,
+  Users,
+  Boxes,
+  Package,
+  Plug,
+  History,
+} from "lucide-react";
+import type { TabOption } from "@/components/shared/tab-bar";
 import { useLocale } from "next-intl";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
@@ -117,14 +132,14 @@ function BranchRecord({ branch }: { branch: AdminBranch }) {
       : []),
   ].sort((a, b) => b.at.localeCompare(a.at));
 
-  const tabs: { id: BranchTab; label: string }[] = [
-    { id: "overview", label: t("نظرة عامة", "Overview") },
-    { id: "details", label: t("بيانات الفرع", "Details") },
-    { id: "users", label: t("المستخدمون والصلاحيات", "Users & access") },
-    { id: "inventory", label: t("ملخص المخزون", "Stock") },
-    { id: "orders", label: t("ملخص الطلبات", "Orders") },
-    { id: "pos", label: t("تكامل نقاط البيع POS", "POS") },
-    { id: "activity", label: t("سجل النشاط", "Activity") },
+  const tabs: TabOption<BranchTab>[] = [
+    { id: "overview", icon: LayoutGrid, label: t("نظرة عامة", "Overview") },
+    { id: "details", icon: Store, label: t("بيانات الفرع", "Details") },
+    { id: "users", icon: Users, label: t("المستخدمون والصلاحيات", "Users & access") },
+    { id: "inventory", icon: Boxes, label: t("ملخص المخزون", "Stock") },
+    { id: "orders", icon: Package, label: t("ملخص الطلبات", "Orders") },
+    { id: "pos", icon: Plug, label: t("تكامل نقاط البيع POS", "POS") },
+    { id: "activity", icon: History, label: t("سجل النشاط", "Activity") },
   ];
 
   const activityList = (entries: Activity[]) =>

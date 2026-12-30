@@ -2,7 +2,20 @@
 
 import * as React from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { MessageSquarePlus, Plus, Search, TriangleAlert } from "lucide-react";
+import {
+  MessageSquarePlus,
+  Plus,
+  Search,
+  TriangleAlert,
+  LayoutGrid,
+  User,
+  MapPin,
+  Package,
+  ShieldCheck,
+  History,
+  StickyNote,
+} from "lucide-react";
+import type { TabOption } from "@/components/shared/tab-bar";
 import { useLocale } from "next-intl";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
@@ -107,14 +120,14 @@ function CustomerProfile({ customer }: { customer: AdminCustomer }) {
   const defaultAddress = addresses.find((address) => address.isDefault) ?? addresses[0];
   const money = (value: number) => `${value.toLocaleString("en")} ${t("ج.م", "EGP")}`;
 
-  const tabs: { id: ProfileTab; label: string }[] = [
-    { id: "overview", label: t("نظرة عامة", "Overview") },
-    { id: "personal", label: t("البيانات الشخصية", "Personal details") },
-    { id: "addresses", label: `${t("العناوين", "Addresses")} (${addresses.length})` },
-    { id: "orders", label: `${t("سجل الطلبات", "Orders")} (${orders.length})` },
-    { id: "insurance", label: `${t("طلبات التأمين", "Insurance")} (${claims.length})` },
-    { id: "activity", label: t("سجل النشاط", "Activity") },
-    { id: "notes", label: `${t("الملاحظات الداخلية", "Internal notes")} (${notes.length})` },
+  const tabs: TabOption<ProfileTab>[] = [
+    { id: "overview", icon: LayoutGrid, label: t("نظرة عامة", "Overview") },
+    { id: "personal", icon: User, label: t("البيانات الشخصية", "Personal details") },
+    { id: "addresses", icon: MapPin, label: `${t("العناوين", "Addresses")} (${addresses.length})` },
+    { id: "orders", icon: Package, label: `${t("سجل الطلبات", "Orders")} (${orders.length})` },
+    { id: "insurance", icon: ShieldCheck, label: `${t("طلبات التأمين", "Insurance")} (${claims.length})` },
+    { id: "activity", icon: History, label: t("سجل النشاط", "Activity") },
+    { id: "notes", icon: StickyNote, label: `${t("الملاحظات الداخلية", "Internal notes")} (${notes.length})` },
   ];
 
   const headings: Record<Exclude<ProfileTab, "overview">, [string, string]> = {

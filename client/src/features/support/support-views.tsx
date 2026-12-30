@@ -22,7 +22,9 @@ import {
   Store,
   Tag,
   Truck,
+  LayoutGrid,
 } from "lucide-react";
+import { TabBar } from "@/components/shared/tab-bar";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { Link } from "@/i18n/navigation";
@@ -331,25 +333,17 @@ export function NotificationsView() {
       </Card>
 
       {/* Filter Pills */}
-      <div className="mb-5 flex flex-wrap items-center gap-2">
-        {[
-          { id: "all" as const, ar: `الكل (${notifications.length})`, en: `All (${notifications.length})` },
-          { id: "order" as const, ar: "الطلبات", en: "Orders" },
-          { id: "rx_ins" as const, ar: "الروشتات والتأمين", en: "Rx & Insurance" },
-          { id: "unread" as const, ar: `غير مقروءة (${unreadCount})`, en: `Unread (${unreadCount})` },
-        ].map((pill) => (
-          <Button
-            key={pill.id}
-            type="button"
-            size="sm"
-            variant={filter === pill.id ? "default" : "outline"}
-            onClick={() => setFilter(pill.id)}
-            className="h-9 rounded-full px-4 text-xs font-semibold"
-          >
-            {isAr ? pill.ar : pill.en}
-          </Button>
-        ))}
-      </div>
+      <TabBar
+        className="mb-5"
+        tabs={[
+          { id: "all" as const, label: isAr ? `الكل (${notifications.length})` : `All (${notifications.length})`, icon: LayoutGrid },
+          { id: "order" as const, label: isAr ? "الطلبات" : "Orders", icon: Truck },
+          { id: "rx_ins" as const, label: isAr ? "الروشتات والتأمين" : "Rx & Insurance", icon: ShieldCheck },
+          { id: "unread" as const, label: isAr ? `غير مقروءة (${unreadCount})` : `Unread (${unreadCount})`, icon: Bell },
+        ]}
+        value={filter}
+        onChange={setFilter}
+      />
 
       {filtered.length === 0 ? (
         <EmptyStateCard
@@ -808,25 +802,16 @@ export function FaqView() {
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          {[
-            { id: "all" as const, ar: "الكل", en: "All" },
-            { id: "delivery" as const, ar: "التوصيل والدفع", en: "Delivery & Payment" },
-            { id: "prescription" as const, ar: "الروشتات", en: "Prescriptions" },
-            { id: "insurance" as const, ar: "التأمين الطبي", en: "Medical Insurance" },
-          ].map((pill) => (
-            <Button
-              key={pill.id}
-              type="button"
-              size="sm"
-              variant={category === pill.id ? "default" : "outline"}
-              onClick={() => setCategory(pill.id)}
-              className="h-9 rounded-full px-4 text-xs font-semibold"
-            >
-              {isAr ? pill.ar : pill.en}
-            </Button>
-          ))}
-        </div>
+        <TabBar
+          tabs={[
+            { id: "all" as const, label: isAr ? "الكل" : "All", icon: LayoutGrid },
+            { id: "delivery" as const, label: isAr ? "التوصيل والدفع" : "Delivery & Payment", icon: Truck },
+            { id: "prescription" as const, label: isAr ? "الروشتات" : "Prescriptions", icon: FileText },
+            { id: "insurance" as const, label: isAr ? "التأمين الطبي" : "Medical Insurance", icon: ShieldCheck },
+          ]}
+          value={category}
+          onChange={setCategory}
+        />
       </Card>
 
       {filtered.length === 0 ? (

@@ -695,26 +695,14 @@ export function AdminContentManagementView() {
       {/* TAB 2: HOMEPAGE SECTIONS & FEATURED PRODUCTS */}
       {activeTab === "homepage" ? (
         <div className="flex flex-col gap-4">
-          <div className="flex flex-wrap items-center gap-2">
-            <Button
-              type="button"
-              size="sm"
-              variant={homepageSubMode === "sections" ? "default" : "outline"}
-              onClick={() => setHomepageSubMode("sections")}
-            >
-              {isAr ? "أقسام الصفحة الرئيسية (8)" : "Homepage Sections"}
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              variant={homepageSubMode === "featured" ? "default" : "outline"}
-              onClick={() => setHomepageSubMode("featured")}
-            >
-              {isAr
-                ? `المنتجات المميزة (${featuredIds.length})`
-                : `Featured Products (${featuredIds.length})`}
-            </Button>
-          </div>
+          <AdminTabBar
+            tabs={[
+              { id: "sections", label: isAr ? "أقسام الصفحة الرئيسية (8)" : "Homepage Sections", icon: Grid2x2 },
+              { id: "featured", label: isAr ? `المنتجات المميزة (${featuredIds.length})` : `Featured Products (${featuredIds.length})`, icon: Star },
+            ]}
+            value={homepageSubMode}
+            onChange={setHomepageSubMode}
+          />
 
           {homepageSubMode === "sections" ? (
             <Card className="overflow-hidden rounded-xl border border-border bg-card p-0">

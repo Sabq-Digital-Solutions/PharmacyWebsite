@@ -15,7 +15,10 @@ import {
   ShoppingCart,
   Star,
   XCircle,
+  LayoutGrid,
+  Tag,
 } from "lucide-react";
+import { TabBarList } from "@/components/shared/tab-bar";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -36,7 +39,7 @@ import {
   FieldLabel,
 } from "@/components/ui/field";
 import { Separator } from "@/components/ui/separator";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { Switch } from "@/components/ui/switch";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -323,23 +326,15 @@ export function DesignSystemShowcase() {
         <section className="flex flex-col gap-4">
           <h2 className="text-xl font-bold">{t("seedPreviewTitle")}</h2>
           <Tabs defaultValue="products" className="w-full">
-            <TabsList className="h-auto flex-wrap">
-              <TabsTrigger value="products">
-                Products ({SEED_FEATURED_PRODUCTS.length})
-              </TabsTrigger>
-              <TabsTrigger value="categories">
-                Categories ({SEED_CATEGORIES.length})
-              </TabsTrigger>
-              <TabsTrigger value="brands">
-                Brands ({SEED_BRANDS.length})
-              </TabsTrigger>
-              <TabsTrigger value="insurance">
-                Insurance ({SEED_INSURANCE_PARTNERS.length})
-              </TabsTrigger>
-              <TabsTrigger value="reviews">
-                Reviews ({SEED_REVIEWS.length})
-              </TabsTrigger>
-            </TabsList>
+            <TabBarList
+              tabs={[
+                { id: "products", icon: Package, label: `Products (${SEED_FEATURED_PRODUCTS.length})` },
+                { id: "categories", icon: LayoutGrid, label: `Categories (${SEED_CATEGORIES.length})` },
+                { id: "brands", icon: Tag, label: `Brands (${SEED_BRANDS.length})` },
+                { id: "insurance", icon: ShieldCheck, label: `Insurance (${SEED_INSURANCE_PARTNERS.length})` },
+                { id: "reviews", icon: Star, label: `Reviews (${SEED_REVIEWS.length})` },
+              ]}
+            />
 
             <TabsContent value="products" className="mt-4">
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">

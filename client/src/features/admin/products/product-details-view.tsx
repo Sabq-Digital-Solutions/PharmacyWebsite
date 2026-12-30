@@ -1,7 +1,15 @@
 "use client";
 
 import Image from "next/image";
-import { Pencil } from "lucide-react";
+import {
+  Pencil,
+  LayoutGrid,
+  Tag,
+  Warehouse,
+  CalendarClock,
+  History,
+} from "lucide-react";
+import { TabBarList } from "@/components/shared/tab-bar";
 import { useLocale } from "next-intl";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -14,7 +22,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { useAdmin } from "@/features/admin/admin-context";
 import {
   AdminFormPage,
@@ -72,11 +80,11 @@ function ProductDetails({ product }: { product: AdminProduct }) {
   const none = <p className="text-sm text-muted-foreground">{isAr ? "لا توجد بيانات." : "No data."}</p>;
 
   const tabs = [
-    { id: "overview", label: isAr ? "نظرة عامة" : "Overview" },
-    { id: "pricing", label: isAr ? "التسعير والتكلفة" : "Pricing and cost" },
-    { id: "stock", label: `${isAr ? "مخزون الفروع" : "Branch stock"} (${branches.length})` },
-    { id: "batches", label: isAr ? "التشغيلات وتواريخ الصلاحية" : "Batches and expiry" },
-    { id: "activity", label: isAr ? "سجل النشاط" : "Activity" },
+    { id: "overview", icon: LayoutGrid, label: isAr ? "نظرة عامة" : "Overview" },
+    { id: "pricing", icon: Tag, label: isAr ? "التسعير والتكلفة" : "Pricing and cost" },
+    { id: "stock", icon: Warehouse, label: `${isAr ? "مخزون الفروع" : "Branch stock"} (${branches.length})` },
+    { id: "batches", icon: CalendarClock, label: isAr ? "التشغيلات وتواريخ الصلاحية" : "Batches and expiry" },
+    { id: "activity", icon: History, label: isAr ? "سجل النشاط" : "Activity" },
   ];
 
   return (
@@ -99,13 +107,7 @@ function ProductDetails({ product }: { product: AdminProduct }) {
       }
     >
       <Tabs defaultValue="overview" className="gap-5">
-        <TabsList className="h-auto flex-wrap justify-start">
-          {tabs.map((tab) => (
-            <TabsTrigger key={tab.id} value={tab.id}>
-              {tab.label}
-            </TabsTrigger>
-          ))}
-        </TabsList>
+        <TabBarList tabs={tabs} />
 
         <TabsContent value="overview" className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_19rem]">
           <div className="flex min-w-0 flex-col gap-5">

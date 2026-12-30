@@ -3,6 +3,7 @@
 import * as React from "react";
 import { ArrowRight } from "lucide-react";
 import { useLocale } from "next-intl";
+import { TabBarList, type TabOption } from "@/components/shared/tab-bar";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import {
@@ -13,7 +14,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 
@@ -70,20 +70,8 @@ export function RecordHeader({
   );
 }
 
-export function RecordTabs({ tabs }: { tabs: { id: string; label: string }[] }) {
-  return (
-    <TabsList className="flex h-auto w-full flex-wrap justify-start gap-2 rounded-none border-t border-border bg-transparent p-0 pt-3 group-data-horizontal/tabs:h-auto">
-      {tabs.map((tab) => (
-        <TabsTrigger
-          key={tab.id}
-          value={tab.id}
-          className="h-9 flex-none rounded-lg border border-border bg-card px-3 text-xs font-semibold data-active:border-primary data-active:bg-primary data-active:text-primary-foreground dark:data-active:border-primary dark:data-active:bg-primary dark:data-active:text-primary-foreground"
-        >
-          {tab.label}
-        </TabsTrigger>
-      ))}
-    </TabsList>
-  );
+export function RecordTabs({ tabs }: { tabs: TabOption[] }) {
+  return <TabBarList tabs={tabs} />;
 }
 
 export function Panel({

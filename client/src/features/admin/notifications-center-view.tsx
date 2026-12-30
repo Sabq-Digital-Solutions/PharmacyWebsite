@@ -17,7 +17,10 @@ import {
   Settings2,
   Shield,
   Sliders,
+  LayoutGrid,
+  History,
 } from "lucide-react";
+import { AdminTabBar, type AdminTabOption } from "@/features/admin/admin-tab-bar";
 import { useSearchParams } from "next/navigation";
 import { useLocale } from "next-intl";
 import { toast } from "sonner";
@@ -280,16 +283,16 @@ export function AdminNotificationsCenterView() {
     return Bell;
   };
 
-  const allTabs: { id: NotifSubTab; label: string }[] = [
-    { id: "overview", label: isAr ? "نظرة عامة" : "Overview" },
-    { id: "all", label: isAr ? `جميع الإشعارات (${notifs.length + 8})` : `All (${notifs.length + 8})` },
-    { id: "unread", label: isAr ? `غير مقروءة (${unreadCount})` : `Unread (${unreadCount})` },
-    { id: "action_required", label: isAr ? `تتطلب إجراء (${actionCount})` : `Action Required (${actionCount})` },
-    { id: "rules", label: isAr ? "قواعد التنبيه" : "Rules" },
-    { id: "channels", label: isAr ? "القنوات" : "Channels" },
-    { id: "templates", label: isAr ? "القوالب" : "Templates" },
-    { id: "preferences", label: isAr ? "التفضيلات الشخصية" : "Preferences" },
-    { id: "history", label: isAr ? "السجل والتوصيل" : "Delivery Log" },
+  const allTabs: AdminTabOption<NotifSubTab>[] = [
+    { id: "overview", icon: LayoutGrid, label: isAr ? "نظرة عامة" : "Overview" },
+    { id: "all", icon: Bell, label: isAr ? `جميع الإشعارات (${notifs.length + 8})` : `All (${notifs.length + 8})` },
+    { id: "unread", icon: Mail, label: isAr ? `غير مقروءة (${unreadCount})` : `Unread (${unreadCount})` },
+    { id: "action_required", icon: AlertCircle, label: isAr ? `تتطلب إجراء (${actionCount})` : `Action Required (${actionCount})` },
+    { id: "rules", icon: Sliders, label: isAr ? "قواعد التنبيه" : "Rules" },
+    { id: "channels", icon: Radio, label: isAr ? "القنوات" : "Channels" },
+    { id: "templates", icon: FileText, label: isAr ? "القوالب" : "Templates" },
+    { id: "preferences", icon: Settings2, label: isAr ? "التفضيلات الشخصية" : "Preferences" },
+    { id: "history", icon: History, label: isAr ? "السجل والتوصيل" : "Delivery Log" },
   ];
   const pillTabs = allTabs.filter(
     (tab) => canConfigure || !CONFIG_TABS.includes(tab.id)
@@ -427,21 +430,7 @@ export function AdminNotificationsCenterView() {
         </div>
       </div>
 
-      {/* Pill Sub-Tabs matching new_notifications.png */}
-      <div className="flex flex-wrap items-center gap-2 border-b border-border pb-3">
-        {pillTabs.map((t) => (
-          <Button
-            key={t.id}
-            type="button"
-            size="sm"
-            variant={activeTab === t.id ? "default" : "outline"}
-            className={activeTab === t.id ? "" : "bg-card"}
-            onClick={() => setActiveTab(t.id)}
-          >
-            {t.label}
-          </Button>
-        ))}
-      </div>
+      <AdminTabBar tabs={pillTabs} value={activeTab} onChange={setActiveTab} />
 
       {/* Internal-Only Notice Banner matching new_notifications.png */}
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-info-border bg-info-soft px-4 py-3 text-xs">

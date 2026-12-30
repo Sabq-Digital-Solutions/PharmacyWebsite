@@ -2,7 +2,17 @@
 
 import * as React from "react";
 import Image from "next/image";
-import { ArrowLeft, Package, RefreshCw, Search } from "lucide-react";
+import {
+  ArrowLeft,
+  Package,
+  RefreshCw,
+  Search,
+  LayoutGrid,
+  Clock,
+  CheckCircle2,
+  XCircle,
+} from "lucide-react";
+import { TabBar } from "@/components/shared/tab-bar";
 import { useLocale } from "next-intl";
 import { toast } from "sonner";
 import { Link } from "@/i18n/navigation";
@@ -114,27 +124,18 @@ export function MyOrdersView() {
 
       {/* Filter Card matching Figma 1:15768 */}
       <Card className="mb-6 gap-4 rounded-xl border border-border bg-card p-4">
-        <div className="flex flex-wrap items-center gap-2">
-          {[
-            { id: "all", ar: "الكل", en: "All" },
-            { id: "active", ar: "النشطة", en: "Active" },
-            { id: "pending_review", ar: "قيد المراجعة", en: "Pending Review" },
-            { id: "processing", ar: "قيد التجهيز", en: "Processing" },
-            { id: "delivered", ar: "تم التوصيل", en: "Delivered" },
-            { id: "rejected", ar: "ملغي", en: "Cancelled" },
-          ].map((pill) => (
-            <Button
-              key={pill.id}
-              type="button"
-              size="sm"
-              variant={tab === pill.id ? "default" : "outline"}
-              onClick={() => setTab(pill.id)}
-              className="h-9 rounded-md px-3.5 text-xs font-semibold"
-            >
-              {isAr ? pill.ar : pill.en}
-            </Button>
-          ))}
-        </div>
+        <TabBar
+          tabs={[
+            { id: "all", label: isAr ? "الكل" : "All", icon: LayoutGrid },
+            { id: "active", label: isAr ? "النشطة" : "Active", icon: Package },
+            { id: "pending_review", label: isAr ? "قيد المراجعة" : "Pending Review", icon: Clock },
+            { id: "processing", label: isAr ? "قيد التجهيز" : "Processing", icon: RefreshCw },
+            { id: "delivered", label: isAr ? "تم التوصيل" : "Delivered", icon: CheckCircle2 },
+            { id: "rejected", label: isAr ? "ملغي" : "Cancelled", icon: XCircle },
+          ]}
+          value={tab}
+          onChange={setTab}
+        />
 
         <div className="flex flex-col gap-3 sm:flex-row">
           <div className="relative flex-1">

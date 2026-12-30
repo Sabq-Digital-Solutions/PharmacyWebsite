@@ -2,7 +2,16 @@
 
 import * as React from "react";
 import { useSearchParams } from "next/navigation";
-import { CheckCircle2, FileText, IdCard, ZoomIn, ZoomOut } from "lucide-react";
+import {
+  CheckCircle2,
+  FileText,
+  IdCard,
+  ZoomIn,
+  ZoomOut,
+  LayoutGrid,
+  Package,
+  History,
+} from "lucide-react";
 import { useLocale } from "next-intl";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
@@ -163,10 +172,10 @@ function ClaimRecord({ claim, detail }: { claim: AdminInsuranceClaim; detail: Ad
         >
           <RecordTabs
             tabs={[
-              { id: "overview", label: t("نظرة عامة", "Overview") },
-              { id: "documents", label: `${t("المستندات المرفوعة", "Documents")} (${detail.documents.length})` },
-              { id: "order", label: t("الطلب المرتبط", "Linked order") },
-              { id: "history", label: t("سجل المراجعة", "History") },
+              { id: "overview", icon: LayoutGrid, label: t("نظرة عامة", "Overview") },
+              { id: "documents", icon: FileText, label: `${t("المستندات المرفوعة", "Documents")} (${detail.documents.length})` },
+              { id: "order", icon: Package, label: t("الطلب المرتبط", "Linked order") },
+              { id: "history", icon: History, label: t("سجل المراجعة", "History") },
             ]}
           />
         </RecordHeader>

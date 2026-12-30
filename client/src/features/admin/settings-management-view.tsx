@@ -12,7 +12,9 @@ import {
   Save,
   ShieldCheck,
   Truck,
+  LayoutGrid,
 } from "lucide-react";
+import { AdminTabBar, type AdminTabOption } from "@/features/admin/admin-tab-bar";
 import { useSearchParams } from "next/navigation";
 import { useLocale } from "next-intl";
 import { toast } from "sonner";
@@ -130,15 +132,15 @@ export function AdminSettingsView() {
   const [sessions, setSessions] =
     useAdminState<ActiveSessionRow[]>("settings.sessions", INITIAL_SESSIONS);
 
-  const pillTabs: { id: SettingsSubTab; label: string }[] = [
-    { id: "overview", label: isAr ? "نظرة عامة" : "Overview" },
-    { id: "general", label: isAr ? "الإعدادات العامة" : "General" },
-    { id: "branches", label: isAr ? "الفروع والمؤسسة" : "Branches & Org" },
-    { id: "orders", label: isAr ? "الطلبات والتوصيل" : "Orders & Delivery" },
-    { id: "payments", label: isAr ? "الدفع" : "Payments" },
-    { id: "integrations", label: isAr ? "التكاملات" : "Integrations" },
-    { id: "security", label: isAr ? "الأمان والجلسات" : "Security & Sessions" },
-    { id: "audit", label: isAr ? "سجل التغييرات" : "Audit Log" },
+  const pillTabs: AdminTabOption<SettingsSubTab>[] = [
+    { id: "overview", icon: LayoutGrid, label: isAr ? "نظرة عامة" : "Overview" },
+    { id: "general", icon: Globe, label: isAr ? "الإعدادات العامة" : "General" },
+    { id: "branches", icon: Building2, label: isAr ? "الفروع والمؤسسة" : "Branches & Org" },
+    { id: "orders", icon: Truck, label: isAr ? "الطلبات والتوصيل" : "Orders & Delivery" },
+    { id: "payments", icon: CreditCard, label: isAr ? "الدفع" : "Payments" },
+    { id: "integrations", icon: Plug, label: isAr ? "التكاملات" : "Integrations" },
+    { id: "security", icon: ShieldCheck, label: isAr ? "الأمان والجلسات" : "Security & Sessions" },
+    { id: "audit", icon: History, label: isAr ? "سجل التغييرات" : "Audit Log" },
   ];
 
   const overviewCards: {
@@ -254,21 +256,7 @@ export function AdminSettingsView() {
         </div>
       </div>
 
-      {/* Pill Tabs matching new_settings.png 1:1 */}
-      <div className="flex flex-wrap items-center gap-2 border-b border-border pb-3">
-        {pillTabs.map((t) => (
-          <Button
-            key={t.id}
-            type="button"
-            size="sm"
-            variant={activeTab === t.id ? "default" : "outline"}
-            className={activeTab === t.id ? "" : "bg-card"}
-            onClick={() => setActiveTab(t.id)}
-          >
-            {t.label}
-          </Button>
-        ))}
-      </div>
+      <AdminTabBar tabs={pillTabs} value={activeTab} onChange={setActiveTab} />
 
       {/* TAB 1: OVERVIEW (1:1 3x2 Grid matching new_settings.png) */}
       {activeTab === "overview" ? (

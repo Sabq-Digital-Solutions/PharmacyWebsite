@@ -2,7 +2,20 @@
 
 import * as React from "react";
 import Image from "next/image";
-import { ArrowRight, CheckCircle2, ChevronLeft, ChevronRight, FileText, IdCard, TriangleAlert } from "lucide-react";
+import {
+  ArrowRight,
+  CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
+  FileText,
+  IdCard,
+  TriangleAlert,
+  LayoutGrid,
+  Package,
+  ShieldCheck,
+  History,
+} from "lucide-react";
+import { TabBarList } from "@/components/shared/tab-bar";
 import { useLocale } from "next-intl";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
@@ -11,7 +24,7 @@ import { Card } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { ADMIN_ORDER_DETAILS, type AdminOrderDetail } from "@/data/admin-order-details";
 import { useAdmin } from "@/features/admin/admin-context";
@@ -35,9 +48,6 @@ const CLAIM_STATUS: Record<AdminInsuranceStatus, { tone: Tone; ar: string; en: s
 };
 
 const BEFORE_PREPARING: AdminOrder["status"][] = ["new", "pending_pharmacist", "pending_insurance", "allocating", "consolidating"];
-
-const triggerClass =
-  "h-9 flex-none rounded-lg border border-border bg-card px-3 text-xs font-semibold data-active:border-primary data-active:bg-primary data-active:text-primary-foreground dark:data-active:border-primary dark:data-active:bg-primary dark:data-active:text-primary-foreground";
 
 function Panel({ title, aside, className, children }: { title: string; aside?: React.ReactNode; className?: string; children: React.ReactNode }) {
   return (
@@ -265,13 +275,15 @@ export function AdminOrderDetailsView({ orderId }: { orderId: string }) {
         </div>
       </div>
 
-      <TabsList className="flex h-auto w-full flex-wrap justify-start gap-2 rounded-none border-b border-border bg-transparent p-0 pb-3 group-data-horizontal/tabs:h-auto">
-        <TabsTrigger value="overview" className={triggerClass}>{t("نظرة عامة", "Overview")}</TabsTrigger>
-        <TabsTrigger value="items" className={triggerClass}>{t("المنتجات والتسعير", "Items & pricing")} ({detail.lines.length})</TabsTrigger>
-        <TabsTrigger value="rx" className={triggerClass}>{t("مستندات الوصفة", "Prescription files")} ({detail.rxFiles.length})</TabsTrigger>
-        <TabsTrigger value="insurance" className={triggerClass}>{t("بيانات التأمين", "Insurance")}</TabsTrigger>
-        <TabsTrigger value="timeline" className={triggerClass}>{t("السجل الزمني", "Timeline")}</TabsTrigger>
-      </TabsList>
+      <TabBarList
+        tabs={[
+          { id: "overview", icon: LayoutGrid, label: t("نظرة عامة", "Overview") },
+          { id: "items", icon: Package, label: `${t("المنتجات والتسعير", "Items & pricing")} (${detail.lines.length})` },
+          { id: "rx", icon: FileText, label: `${t("مستندات الوصفة", "Prescription files")} (${detail.rxFiles.length})` },
+          { id: "insurance", icon: ShieldCheck, label: t("بيانات التأمين", "Insurance") },
+          { id: "timeline", icon: History, label: t("السجل الزمني", "Timeline") },
+        ]}
+      />
 
       <TabsContent value="overview" className="flex flex-col gap-4">
         <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">

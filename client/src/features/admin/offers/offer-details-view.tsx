@@ -2,7 +2,18 @@
 
 import * as React from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Download, Save } from "lucide-react";
+import {
+  Download,
+  Save,
+  LayoutGrid,
+  Settings2,
+  Package,
+  Ticket,
+  Users,
+  ChartColumn,
+  History,
+} from "lucide-react";
+import { TabBarList, type TabOption } from "@/components/shared/tab-bar";
 import { useLocale } from "next-intl";
 import { useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
@@ -24,7 +35,7 @@ import {
 import { Label } from "@/components/ui/label";
 import { Progress } from "@/components/ui/progress";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { ADMIN_OFFER_DETAILS, type AdminOfferDetail } from "@/data/admin-offer-details";
 import { useAdmin, useAdminState } from "@/features/admin/admin-context";
 import { CheckboxField, SelectField, TextField } from "@/features/admin/forms/form-fields";
@@ -136,14 +147,14 @@ function OfferRecord({ offer }: { offer: PromoOfferRecord }) {
     toast.success(next ? t("تم تفعيل العرض", "Offer activated") : t("تم إيقاف العرض مؤقتاً", "Offer paused"));
   };
 
-  const tabs: { id: OfferTab; label: string }[] = [
-    { id: "overview", label: t("نظرة عامة", "Overview") },
-    { id: "settings", label: t("إعدادات العرض", "Settings") },
-    { id: "products", label: `${t("المنتجات المؤهلة", "Products")} (${included.length})` },
-    { id: "coupons", label: `${t("أكواد الكوبونات", "Coupon codes")} (${codes.length})` },
-    { id: "usage", label: `${t("الاستخدام والاسترداد", "Redemptions")} (${offer.usageCount.toLocaleString("en")})` },
-    { id: "performance", label: t("الأداء", "Performance") },
-    { id: "activity", label: t("سجل النشاط", "Activity") },
+  const tabs: TabOption<OfferTab>[] = [
+    { id: "overview", icon: LayoutGrid, label: t("نظرة عامة", "Overview") },
+    { id: "settings", icon: Settings2, label: t("إعدادات العرض", "Settings") },
+    { id: "products", icon: Package, label: `${t("المنتجات المؤهلة", "Products")} (${included.length})` },
+    { id: "coupons", icon: Ticket, label: `${t("أكواد الكوبونات", "Coupon codes")} (${codes.length})` },
+    { id: "usage", icon: Users, label: `${t("الاستخدام والاسترداد", "Redemptions")} (${offer.usageCount.toLocaleString("en")})` },
+    { id: "performance", icon: ChartColumn, label: t("الأداء", "Performance") },
+    { id: "activity", icon: History, label: t("سجل النشاط", "Activity") },
   ];
   const currentLabel = tabs.find((item) => item.id === tab)?.label.replace(/ \([\d,]+\)$/, "");
 
@@ -206,13 +217,7 @@ function OfferRecord({ offer }: { offer: PromoOfferRecord }) {
             </div>
             <div className="flex flex-wrap gap-2">{actions}</div>
           </div>
-          <TabsList variant="line" className="w-full flex-wrap justify-start border-b border-border group-data-horizontal/tabs:h-auto">
-            {tabs.map((item) => (
-              <TabsTrigger key={item.id} value={item.id} className="h-9 flex-none px-3 text-xs font-semibold">
-                {item.label}
-              </TabsTrigger>
-            ))}
-          </TabsList>
+          <TabBarList tabs={tabs} />
         </div>
 
         <TabsContent value="overview" className="flex flex-col gap-4">

@@ -16,7 +16,6 @@ import {
   Plus,
   RefreshCw,
   Search,
-  Users,
   Warehouse,
 } from "lucide-react";
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts";
@@ -52,9 +51,6 @@ import {
 import { AdminTabBar, type AdminTabOption } from "@/features/admin/admin-tab-bar";
 import { useAdmin } from "@/features/admin/admin-context";
 import { Link, useRouter } from "@/i18n/navigation";
-import { DetailFooter, DetailHeader, DetailPage, DetailTitle } from "@/features/admin/forms/detail-page";
-import { RecordNotFound } from "@/features/admin/forms/form-page";
-import type { AdminBranch } from "@/types/admin";
 import type { Locale } from "@/types/domain";
 
 type BranchesSubTab =
@@ -64,15 +60,6 @@ type BranchesSubTab =
   | "performance"
   | "alerts"
   | "audit";
-
-type BranchDetailTab =
-  | "overview"
-  | "details"
-  | "users"
-  | "inventory"
-  | "orders"
-  | "pos"
-  | "activity";
 
 interface BranchAlertItem {
   id: string;
@@ -128,15 +115,12 @@ const INITIAL_BRANCH_ALERTS: BranchAlertItem[] = [
   },
 ];
 
-export function AdminBranchesManagementView({ branchId }: { branchId?: string } = {}) {
+export function AdminBranchesManagementView() {
   const router = useRouter();
   const locale = useLocale() as Locale;
   const isAr = locale === "ar";
   const {
     branches,
-    users,
-    inventory,
-    orders,
     transfers,
     auditLog,
     updateBranch,
@@ -150,11 +134,6 @@ export function AdminBranchesManagementView({ branchId }: { branchId?: string } 
   const [statusFilter, setStatusFilter] = React.useState("all");
   const [posFilter, setPosFilter] = React.useState("all");
   const [selectedIds, setSelectedIds] = React.useState<string[]>(["BR-SUZ-01"]);
-
-  // 7-Tab Branch Details Modal (Figma 28:39839..28:41889)
-  const detailBranch = branchId ? (branches.find((item) => item.id === branchId) ?? null) : null;
-  const setDetailBranch = (next: AdminBranch | null) => router.push(next ? `/admin/branches/${next.id}` : "/admin/branches");
-  const [detailTab, setDetailTab] = React.useState<BranchDetailTab>("overview");
 
   // Branch Alerts state
   const [branchAlerts, setBranchAlerts] = React.useState<BranchAlertItem[]>(
@@ -198,16 +177,6 @@ export function AdminBranchesManagementView({ branchId }: { branchId?: string } 
     },
   ];
 
-  const detailTabs: AdminTabOption<BranchDetailTab>[] = [
-    { id: "overview", label: isAr ? "نظرة عامة" : "Overview" },
-    { id: "details", label: isAr ? "بيانات الفرع" : "Branch Details" },
-    { id: "users", label: isAr ? "المستخدمون والصلاحيات" : "Users & Roles" },
-    { id: "inventory", label: isAr ? "ملخص المخزون" : "Inventory" },
-    { id: "orders", label: isAr ? "ملخص الطلبات" : "Orders" },
-    { id: "pos", label: isAr ? "تكامل POS" : "POS Status" },
-    { id: "activity", label: isAr ? "سجل النشاط" : "Activity Log" },
-  ];
-
   const filteredBranches = React.useMemo(() => {
     const q = search.trim().toLowerCase();
     return branches.filter((b) => {
@@ -243,261 +212,6 @@ export function AdminBranchesManagementView({ branchId }: { branchId?: string } 
       prev.includes(code) ? prev.filter((x) => x !== code) : [...prev, code]
     );
   };
-
-  if (branchId) {
-    if (!detailBranch) return <RecordNotFound back={{ href: "/admin/branches", label: isAr ? "قائمة الفروع" : "Back to branches" }} />;
-    return (
-      <>
-      <DetailPage back={{ href: "/admin/branches", label: isAr ? "قائمة الفروع" : "Back to branches" }}>
-          {detailBranch ? (
-            <>
-              <DetailHeader>
-                <div className="flex flex-wrap items-center justify-between gap-2 pe-6">
-                  <div>
-                    <DetailTitle className="text-lg font-bold text-primary">
-                      {detailBranch.name}
-                    </DetailTitle>
-                    <p className="mt-0.5 text-xs text-muted-foreground">
-                      {detailBranch.code} • {detailBranch.address}
-                    </p>
-                  </div>
-                  <Badge
-                    variant={
-                      detailBranch.status === "active" ? "success" : "outline"
-                    }
-                  >
-                    {detailBranch.status === "active"
-                      ? isAr
-                        ? "نشط"
-                        : "Active"
-                      : isAr
-                        ? "غير نشط"
-                        : "Inactive"}
-                  </Badge>
-                </div>
-              </DetailHeader>
-
-              <AdminTabBar
-                tabs={detailTabs}
-                value={detailTab}
-                onChange={setDetailTab}
-              />
-
-              <div className="max-h-96 overflow-y-auto py-2">
-                {detailTab === "overview" ? (
-                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                    <Card className="gap-1 p-3">
-                      <span className="text-[11px] text-muted-foreground">
-                        {isAr ? "مبيعات الموقع" : "Web Sales"}
-                      </span>
-                      <span className="font-mono text-lg font-bold text-primary">
-                        {detailBranch.webSales.toLocaleString()} EGP
-                      </span>
-                    </Card>
-                    <Card className="gap-1 p-3">
-                      <span className="text-[11px] text-muted-foreground">
-                        {isAr ? "مبيعات POS" : "POS Sales"}
-                      </span>
-                      <span className="font-mono text-lg font-bold text-info">
-                        {detailBranch.posSales.toLocaleString()} EGP
-                      </span>
-                    </Card>
-                    <Card className="gap-1 p-3">
-                      <span className="text-[11px] text-muted-foreground">
-                        {isAr ? "طلبات الموقع" : "Web Orders"}
-                      </span>
-                      <span className="font-mono text-lg font-bold text-primary">
-                        {detailBranch.webOrders}
-                      </span>
-                    </Card>
-                    <Card className="gap-1 p-3">
-                      <span className="text-[11px] text-muted-foreground">
-                        {isAr ? "المدير المعيّن" : "Manager"}
-                      </span>
-                      <span className="text-xs font-bold text-primary">
-                        {detailBranch.manager}
-                      </span>
-                    </Card>
-                  </div>
-                ) : null}
-
-                {detailTab === "details" ? (
-                  <div className="grid grid-cols-1 gap-3 text-xs sm:grid-cols-2">
-                    <div className="rounded-lg border border-border p-3">
-                      <span className="text-muted-foreground">
-                        {isAr ? "العنوان" : "Address"}
-                      </span>
-                      <p className="mt-1 font-bold text-primary">
-                        {detailBranch.address}
-                      </p>
-                    </div>
-                    <div className="rounded-lg border border-border p-3">
-                      <span className="text-muted-foreground">
-                        {isAr ? "رقم الهاتف" : "Phone"}
-                      </span>
-                      <p className="mt-1 font-mono font-bold text-primary">
-                        {detailBranch.phone}
-                      </p>
-                    </div>
-                    <div className="rounded-lg border border-border p-3">
-                      <span className="text-muted-foreground">
-                        {isAr ? "كود الموقع" : "Code"}
-                      </span>
-                      <p className="mt-1 font-mono font-bold text-primary">
-                        {detailBranch.code}
-                      </p>
-                    </div>
-                    <div className="rounded-lg border border-border p-3">
-                      <span className="text-muted-foreground">
-                        {isAr ? "النوع" : "Type"}
-                      </span>
-                      <p className="mt-1 font-bold text-primary">
-                        {detailBranch.type === "warehouse"
-                          ? isAr
-                            ? "مخزن مركزي"
-                            : "Central Warehouse"
-                          : isAr
-                            ? "فرع بيع وتجهيز"
-                            : "Retail Branch"}
-                      </p>
-                    </div>
-                  </div>
-                ) : null}
-
-                {detailTab === "users" ? (
-                  <div className="flex flex-col gap-2">
-                    {users.slice(0, 4).map((u) => (
-                      <Card
-                        key={u.id}
-                        className="flex flex-row items-center justify-between p-3 text-xs"
-                      >
-                        <div className="flex items-center gap-2">
-                          <Users className="size-4 text-info" />
-                          <div>
-                            <p className="font-bold text-primary">{u.name}</p>
-                            <p className="text-[11px] text-muted-foreground">
-                              {u.email}
-                            </p>
-                          </div>
-                        </div>
-                        <Badge variant="secondary">{u.role}</Badge>
-                      </Card>
-                    ))}
-                  </div>
-                ) : null}
-
-                {detailTab === "inventory" ? (
-                  <div className="flex flex-col gap-2">
-                    {inventory
-                      .filter((r) => r.locationName === detailBranch.name)
-                      .slice(0, 5)
-                      .map((r) => (
-                        <Card
-                          key={r.id}
-                          className="flex flex-row items-center justify-between p-3 text-xs"
-                        >
-                          <div>
-                            <p className="font-bold text-primary">
-                              {r.productName}
-                            </p>
-                            <p className="font-mono text-[11px] text-muted-foreground">
-                              {r.barcode}
-                            </p>
-                          </div>
-                          <Badge
-                            variant={
-                              r.status === "in_stock"
-                                ? "success"
-                                : r.status === "low_stock"
-                                  ? "warning"
-                                  : "destructive"
-                            }
-                          >
-                            {r.availableQty} {isAr ? "متاح" : "avail"}
-                          </Badge>
-                        </Card>
-                      ))}
-                  </div>
-                ) : null}
-
-                {detailTab === "orders" ? (
-                  <div className="flex flex-col gap-2">
-                    {orders
-                      .filter((o) => o.branchName === detailBranch.name)
-                      .slice(0, 5)
-                      .map((o) => (
-                        <Card
-                          key={o.id}
-                          className="flex flex-row items-center justify-between p-3 text-xs"
-                        >
-                          <div>
-                            <p className="font-mono font-bold text-primary">
-                              #{o.orderNumber} — {o.customerName}
-                            </p>
-                            <p className="text-[11px] text-muted-foreground">
-                              {o.createdAt}
-                            </p>
-                          </div>
-                          <span className="font-mono font-bold text-primary">
-                            {o.total.toLocaleString()} EGP
-                          </span>
-                        </Card>
-                      ))}
-                  </div>
-                ) : null}
-
-                {detailTab === "pos" ? (
-                  <div className="flex flex-col gap-3 text-xs">
-                    <div className="rounded-lg border border-border p-3.5">
-                      <p className="font-bold text-primary">
-                        {detailBranch.posSystem}
-                      </p>
-                      <p className="mt-1 text-muted-foreground">
-                        {isAr ? "آخر مزامنة:" : "Last sync:"}{" "}
-                        <span className="font-mono">
-                          {detailBranch.lastSyncAt}
-                        </span>
-                      </p>
-                      <p className="mt-1 text-destructive">
-                        {isAr ? "سجلات فاشلة:" : "Failed records:"}{" "}
-                        {detailBranch.failedRecords}
-                      </p>
-                    </div>
-                  </div>
-                ) : null}
-
-                {detailTab === "activity" ? (
-                  <div className="flex flex-col gap-2 text-xs">
-                    {auditLog.slice(0, 4).map((l) => (
-                      <div
-                        key={l.id}
-                        className="flex justify-between rounded-lg border border-border px-3 py-2"
-                      >
-                        <span className="font-medium text-primary">
-                          {l.action} ({l.actor})
-                        </span>
-                        <span className="font-mono text-muted-foreground">
-                          {l.timestamp}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                ) : null}
-              </div>
-
-              <DetailFooter>
-                <Button asChild variant="outline">
-                  <Link href={`/admin/branches/${detailBranch.id}/edit`}>
-                    {isAr ? "تعديل بيانات الفرع" : "Edit Branch"}
-                  </Link>
-                </Button>
-              </DetailFooter>
-            </>
-          ) : null}
-      </DetailPage>
-      </>
-    );
-  }
 
   return (
     <div className="mx-auto flex max-w-350 flex-col gap-5">
@@ -747,8 +461,7 @@ export function AdminBranchesManagementView({ branchId }: { branchId?: string } 
                           size="xs"
                           className="h-auto p-0 font-bold text-primary"
                           onClick={() => {
-                            setDetailBranch(b);
-                            setDetailTab("overview");
+                            router.push(`/admin/branches/${b.id}`);
                           }}
                         >
                           {b.name}
@@ -810,8 +523,7 @@ export function AdminBranchesManagementView({ branchId }: { branchId?: string } 
                             size="xs"
                             variant="outline"
                             onClick={() => {
-                              setDetailBranch(b);
-                              setDetailTab("overview");
+                              router.push(`/admin/branches/${b.id}`);
                             }}
                           >
                             <Eye className="size-3.5" />

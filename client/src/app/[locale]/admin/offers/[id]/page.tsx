@@ -1,6 +1,6 @@
 import { setRequestLocale } from "next-intl/server";
 import { AdminModuleGuard } from "@/features/admin/admin-module-guard";
-import { AdminOffersCouponsView } from "@/features/admin/offers-coupons-view";
+import { AdminOfferDetailsView } from "@/features/admin/offers/offer-details-view";
 
 export default async function AdminOffersCouponsDetailsPage({
   params,
@@ -11,7 +11,7 @@ export default async function AdminOffersCouponsDetailsPage({
   setRequestLocale(locale);
   return (
     <AdminModuleGuard locale={locale} moduleId="offers">
-      <AdminOffersCouponsView offerId={id} />
+      <AdminOfferDetailsView offerId={id} />
     </AdminModuleGuard>
   );
 }

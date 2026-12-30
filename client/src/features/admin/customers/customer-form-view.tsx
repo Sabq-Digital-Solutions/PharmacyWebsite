@@ -9,11 +9,10 @@ import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { SEED_INSURANCE_PARTNERS, SEED_SUEZ_DISTRICTS } from "@/data/seed";
 import { useAdmin } from "@/features/admin/admin-context";
-import { CUSTOMERS_PATH } from "@/features/admin/customers/customer-shared";
+import { CUSTOMERS_PATH, customerIdentityShape } from "@/features/admin/customers/customer-shared";
 import { SelectField, TextareaField, TextField } from "@/features/admin/forms/form-fields";
 import { AdminFormPage, FormSection, RecordNotFound } from "@/features/admin/forms/form-page";
 import { Link, useRouter } from "@/i18n/navigation";
-import { egyptianPhoneRegex } from "@/lib/validators";
 import type { AdminCustomer } from "@/types/admin";
 
 const DIRECTORY_TAB = `${CUSTOMERS_PATH}?tab=directory`;
@@ -22,19 +21,8 @@ const DIRECTORY_TAB = `${CUSTOMERS_PATH}?tab=directory`;
 function makeCustomerSchema(takenPhones: string[], creating: boolean) {
   return z
     .object({
-      name: z.string().trim().min(3, "minLength"),
-      phone: z
-        .string()
-        .trim()
-        .regex(egyptianPhoneRegex, "invalidPhone")
-        .refine((value) => !takenPhones.includes(value), "duplicateValue"),
-      email: z
-        .string()
-        .trim()
-        .refine((value) => value === "" || z.email().safeParse(value).success, "invalidEmail"),
-      status: z.enum(["active", "inactive"]),
+      ...customerIdentityShape(takenPhones),
       provider: z.string().min(1, "required"),
-      notes: z.string().trim(),
       addressLabel: z.string().trim(),
       district: z.string(),
       street: z.string().trim(),

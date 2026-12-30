@@ -52,10 +52,7 @@ import {
 } from "@/features/admin/inventory/inventory-shared";
 import { InventoryOverview } from "@/features/admin/inventory/inventory-overview";
 import { useRouter } from "@/i18n/navigation";
-import { DetailDescription, DetailFooter, DetailHeader, DetailPage, DetailTitle } from "@/features/admin/forms/detail-page";
-import { RecordNotFound } from "@/features/admin/forms/form-page";
 import type {
-  AdminInventoryRecord,
   AdminStockStatus,
   AdminTransferStatus,
 } from "@/types/admin";
@@ -78,7 +75,7 @@ const MOVEMENT_LEDGER = [
   { id: "mv-4", time: "2026-12-27 09:15", product: "غسول إيفاكلار 400 مل", location: "فرع بورتوفيق", type: "تسوية جرد", ref: "ADJ-2026-019", delta: +4, balance: 14, actor: "د. محمود عمران" },
 ];
 
-export function AdminInventoryManagementView({ recordId }: { recordId?: string } = {}) {
+export function AdminInventoryManagementView() {
   const locale = useLocale() as Locale;
   const isAr = locale === "ar";
   const {
@@ -98,7 +95,7 @@ export function AdminInventoryManagementView({ recordId }: { recordId?: string }
   );
   const [activeTab, setActiveTab] = React.useState<InventorySubTab>(() => {
     const tab = searchParams.get("tab");
-    return tab === "stock" || tab === "transfers" || tab === "adjustments" || tab === "counts" ? tab : "overview";
+    return tab === "stock" || tab === "transfers" || tab === "adjustments" || tab === "counts" || tab === "ledger" ? tab : "overview";
   });
   const [search, setSearch] = React.useState("");
   const [locFilter, setLocFilter] = React.useState("all");
@@ -106,8 +103,6 @@ export function AdminInventoryManagementView({ recordId }: { recordId?: string }
   const [lowOnly, setLowOnly] = React.useState(false);
 
   const [counts, setCounts] = useAdminState<StockCountSession[]>("inventory.counts", INITIAL_COUNTS);
-  const detailsRec = recordId ? (inventory.find((item) => item.id === recordId) ?? null) : null;
-  const setDetailsRec = (next: AdminInventoryRecord | null) => router.push(next ? `/admin/inventory/stock/${next.id}` : "/admin/inventory?tab=stock");
 
   const tabs: AdminTabOption<InventorySubTab>[] = [
     { id: "overview", label: isAr ? "نظرة عامة" : "Overview", icon: LayoutGrid },
@@ -158,44 +153,6 @@ export function AdminInventoryManagementView({ recordId }: { recordId?: string }
       return <Badge variant="success">{isAr ? "تم الاستلام" : "Received"}</Badge>;
     return <Badge variant="destructive">{isAr ? "مرفوض" : "Rejected"}</Badge>;
   };
-
-  if (recordId) {
-    if (!detailsRec) return <RecordNotFound back={{ href: "/admin/inventory?tab=stock", label: isAr ? "أرصدة المخزون" : "Back to stock" }} />;
-    return (
-      <>
-      <DetailPage back={{ href: "/admin/inventory?tab=stock", label: isAr ? "أرصدة المخزون" : "Back to stock" }}>
-          <DetailHeader>
-            <DetailTitle>{detailsRec?.productName}</DetailTitle>
-            <DetailDescription className="font-mono">
-              {detailsRec?.barcode} • {detailsRec?.locationName}
-            </DetailDescription>
-          </DetailHeader>
-          {detailsRec ? (
-            <div className="grid grid-cols-2 gap-3 text-xs">
-              <div className="rounded-lg border border-border p-3">
-                <span className="text-muted-foreground">{isAr ? "الكمية الفعلية" : "Physical"}</span>
-                <p className="mt-1 font-mono text-lg font-bold text-primary">{detailsRec.physicalQty}</p>
-              </div>
-              <div className="rounded-lg border border-border p-3">
-                <span className="text-muted-foreground">{isAr ? "المتاحة" : "Available"}</span>
-                <p className="mt-1 font-mono text-lg font-bold text-success">{detailsRec.availableQty}</p>
-              </div>
-              <div className="rounded-lg border border-border p-3">
-                <span className="text-muted-foreground">{isAr ? "رقم التشغيلة" : "Batch"}</span>
-                <p className="mt-1 font-mono font-bold">{detailsRec.batchNumber}</p>
-              </div>
-              <div className="rounded-lg border border-border p-3">
-                <span className="text-muted-foreground">{isAr ? "تاريخ الانتهاء" : "Expiry"}</span>
-                <p className="mt-1 font-mono font-bold">{detailsRec.expiryDate}</p>
-              </div>
-            </div>
-          ) : null}
-          <DetailFooter>
-          </DetailFooter>
-      </DetailPage>
-      </>
-    );
-  }
 
   return (
     <div className="mx-auto flex max-w-350 flex-col gap-5">
@@ -395,7 +352,7 @@ export function AdminInventoryManagementView({ recordId }: { recordId?: string }
                       <TableCell>{stockBadge(rec.status)}</TableCell>
                       <TableCell>
                         <div className="flex items-center gap-1.5">
-                          <Button type="button" variant="outline" size="xs" onClick={() => setDetailsRec(rec)}>
+                          <Button type="button" variant="outline" size="xs" onClick={() => router.push(`/admin/inventory/stock/${rec.id}`)}>
                             {isAr ? "التفاصيل" : "Details"}
                           </Button>
                           <Button

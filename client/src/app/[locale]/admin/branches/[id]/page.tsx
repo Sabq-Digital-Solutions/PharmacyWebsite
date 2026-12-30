@@ -1,6 +1,6 @@
 import { setRequestLocale } from "next-intl/server";
 import { AdminModuleGuard } from "@/features/admin/admin-module-guard";
-import { AdminBranchesManagementView } from "@/features/admin/branches-management-view";
+import { AdminBranchDetailsView } from "@/features/admin/branches/branch-details-view";
 
 export default async function AdminBranchesDetailsPage({
   params,
@@ -11,7 +11,7 @@ export default async function AdminBranchesDetailsPage({
   setRequestLocale(locale);
   return (
     <AdminModuleGuard locale={locale} moduleId="branches">
-      <AdminBranchesManagementView branchId={id} />
+      <AdminBranchDetailsView branchId={id} />
     </AdminModuleGuard>
   );
 }

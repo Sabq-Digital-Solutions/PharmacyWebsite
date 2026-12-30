@@ -1,6 +1,6 @@
 import { setRequestLocale } from "next-intl/server";
 import { AdminModuleGuard } from "@/features/admin/admin-module-guard";
-import { AdminCustomersInsuranceView } from "@/features/admin/customers-insurance-view";
+import { AdminClaimDetailsView } from "@/features/admin/customers/claim-details-view";
 
 export default async function AdminCustomersInsuranceClaimDetailsPage({
   params,
@@ -11,7 +11,7 @@ export default async function AdminCustomersInsuranceClaimDetailsPage({
   setRequestLocale(locale);
   return (
     <AdminModuleGuard locale={locale} moduleId="customers">
-      <AdminCustomersInsuranceView claimId={id} />
+      <AdminClaimDetailsView claimId={id} />
     </AdminModuleGuard>
   );
 }

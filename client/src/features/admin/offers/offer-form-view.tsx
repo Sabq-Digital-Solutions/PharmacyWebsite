@@ -127,6 +127,18 @@ export function AdminOfferCreateView() {
         minOrder: Number(values.minOrder || 0),
         discountedTotal: 0,
         ordersValue: 0,
+        rules: {
+          discountType: values.discountType,
+          value,
+          cap: values.maxDiscount ? Number(values.maxDiscount) : null,
+          perCustomer: Number(values.perCustomer),
+          priority: 1,
+          stacking: values.stackable ? "stackable" : "none",
+          startsAt: values.startsAt,
+          endsAt: values.endsAt,
+          web: values.channels.includes("web"),
+          pos,
+        },
       },
       ...prev,
     ]);

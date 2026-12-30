@@ -1,3 +1,5 @@
+import { z } from "zod";
+import { egyptianPhoneRegex } from "@/lib/validators";
 import type { AdminCustomer, AdminCustomerAddress } from "@/types/admin";
 
 export const CUSTOMERS_PATH = "/admin/customers";
@@ -80,3 +82,35 @@ export const INITIAL_FOLLOWUPS: FollowUpTask[] = [
     priority: "normal",
   },
 ];
+
+/** Rules shared by every form that edits a customer's identity fields. */
+export function customerIdentityShape(takenPhones: string[]) {
+  return {
+    name: z.string().trim().min(3, "minLength"),
+    phone: z
+      .string()
+      .trim()
+      .regex(egyptianPhoneRegex, "invalidPhone")
+      .refine((value) => !takenPhones.includes(value), "duplicateValue"),
+    email: z
+      .string()
+      .trim()
+      .refine((value) => value === "" || z.email().safeParse(value).success, "invalidEmail"),
+    status: z.enum(["active", "inactive"]),
+    notes: z.string().trim(),
+  };
+}
+
+export interface CustomerNote {
+  text: string;
+  at: string;
+  by: string;
+  claimReference?: string;
+}
+
+export const INITIAL_CUSTOMER_NOTES: Record<string, CustomerNote[]> = {
+  "cust-1": [
+    { text: "يفضل التوصيل المسائي بعد الساعة 6 مساءً في حي فيصل.", at: "2026-12-23 15:10", by: "إيمان خالد" },
+    { text: "بطاقة أكسا سارية حتى نهاية العام.", at: "2026-12-08 18:00", by: "إيمان خالد" },
+  ],
+};

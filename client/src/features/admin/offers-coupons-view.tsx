@@ -60,10 +60,8 @@ import {
 import { AdminTabBar, type AdminTabOption } from "@/features/admin/admin-tab-bar";
 import { useAdmin, useAdminState } from "@/features/admin/admin-context";
 import { Link, useRouter } from "@/i18n/navigation";
-import { DetailFooter, DetailHeader, DetailPage, DetailTitle } from "@/features/admin/forms/detail-page";
-import { RecordNotFound } from "@/features/admin/forms/form-page";
 import type { Locale } from "@/types/domain";
-import { INITIAL_OFFERS, type PromoOfferRecord } from "@/features/admin/offers/offer-shared";
+import { INITIAL_OFFERS, REDEMPTION_LOGS, type PromoOfferRecord } from "@/features/admin/offers/offer-shared";
 
 type OffersSubTab =
   | "overview"
@@ -76,73 +74,6 @@ type OffersSubTab =
   | "channels"
   | "performance"
   | "approvals";
-
-type OfferDetailTab =
-  | "overview"
-  | "settings"
-  | "products"
-  | "coupons"
-  | "usage"
-  | "performance"
-  | "activity";
-
-const REDEMPTION_LOGS = [
-  {
-    id: "red-1",
-    timestamp: "2026-12-27 16:42",
-    code: "WINTER15",
-    customer: "أحمد م*** (010****4821)",
-    ref: "طلب موقع #ORD-88412",
-    channel: "الموقع",
-    discount: "120.00 EGP",
-    status: "redeemed" as const,
-    statusLabel: "تم الاسترداد",
-  },
-  {
-    id: "red-2",
-    timestamp: "2026-12-27 16:18",
-    code: "SUZ-POS-50",
-    customer: "عميل فرع (012****9910)",
-    ref: "POS شارع الجيش #INV-4410",
-    channel: "POS",
-    discount: "50.00 EGP",
-    status: "redeemed" as const,
-    statusLabel: "تم الاسترداد",
-  },
-  {
-    id: "red-3",
-    timestamp: "2026-12-27 15:55",
-    code: "WELCOME100",
-    customer: "سارة ع*** (011****3304)",
-    ref: "طلب موقع #ORD-88405",
-    channel: "الموقع",
-    discount: "0.00 EGP",
-    status: "rejected" as const,
-    statusLabel: "مرفوض: مستخدم مسبقاً",
-  },
-  {
-    id: "red-4",
-    timestamp: "2026-12-27 14:22",
-    code: "OFF-2026-019",
-    customer: "محمود س*** (010****7129)",
-    ref: "طلب موقع #ORD-88392",
-    channel: "الموقع",
-    discount: "25.00 EGP",
-    status: "redeemed" as const,
-    statusLabel: "تم الاسترداد",
-  },
-  {
-    id: "red-5",
-    timestamp: "2026-12-27 13:10",
-    code: "VIP15",
-    customer: "هند ط*** (015****2041)",
-    ref: "طلب موقع #ORD-88380",
-    channel: "الموقع",
-    discount: "0.00 EGP",
-    status: "rejected" as const,
-    statusLabel: "مرفوض: تعارض مع عرض الشتاء",
-  },
-];
 
 const SUEZ_POS_READINESS = [
   {
@@ -188,13 +119,12 @@ const PERF_CHART_CONFIG = {
   discountedTotal: { label: "الخصم الممنوح (ج.م)", color: "var(--brand-orange)" },
 } satisfies ChartConfig;
 
-export function AdminOffersCouponsView({ offerId }: { offerId?: string } = {}) {
+export function AdminOffersCouponsView() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const locale = useLocale() as Locale;
   const isAr = locale === "ar";
-  const { offersCoupons, toggleOfferStatus, auditLog } =
-    useAdmin();
+  const { offersCoupons, toggleOfferStatus } = useAdmin();
 
   const [activeTab, setActiveTab] = React.useState<OffersSubTab>(() => {
     const tab = searchParams.get("tab");
@@ -205,11 +135,6 @@ export function AdminOffersCouponsView({ offerId }: { offerId?: string } = {}) {
   const [statusFilter, setStatusFilter] = React.useState("all");
   const [channelFilter, setChannelFilter] = React.useState("all");
   const [usageSearch, setUsageSearch] = React.useState("");
-
-  // 7-Tab Offer Details Modal (Figma 42:54762..42:56083)
-  const selectedOffer = offerId ? (offers.find((item) => item.id === offerId) ?? null) : null;
-  const setSelectedOffer = (next: PromoOfferRecord | null) => router.push(next ? `/admin/offers/${next.id}` : "/admin/offers?tab=directory");
-  const [detailTab, setDetailTab] = React.useState<OfferDetailTab>("overview");
 
   // Validation Simulator State (Figma 42:57061)
   const [simCode, setSimCode] = React.useState("WINTER15");
@@ -276,16 +201,6 @@ export function AdminOffersCouponsView({ offerId }: { offerId?: string } = {}) {
       badge: pendingApprovalsCount + 1,
       badgeVariant: "warning",
     },
-  ];
-
-  const detailTabs: AdminTabOption<OfferDetailTab>[] = [
-    { id: "overview", label: isAr ? "نظرة عامة" : "Overview" },
-    { id: "settings", label: isAr ? "إعدادات العرض" : "Settings" },
-    { id: "products", label: isAr ? "المنتجات المؤهلة" : "Eligible Products" },
-    { id: "coupons", label: isAr ? "أكواد الكوبونات" : "Coupon Codes" },
-    { id: "usage", label: isAr ? "الاستخدام والاسترداد" : "Redemptions" },
-    { id: "performance", label: isAr ? "الأداء" : "Performance" },
-    { id: "activity", label: isAr ? "سجل النشاط" : "Activity" },
   ];
 
   const filteredOffers = React.useMemo(() => {
@@ -395,197 +310,6 @@ export function AdminOffersCouponsView({ offerId }: { offerId?: string } = {}) {
       isAr ? "تم اعتماد العرض وتفعيله بنجاح" : "Offer approved and activated"
     );
   };
-
-  if (offerId) {
-    if (!selectedOffer) return <RecordNotFound back={{ href: "/admin/offers?tab=directory", label: isAr ? "العروض" : "Back to offers" }} />;
-    return (
-      <>
-      <DetailPage back={{ href: "/admin/offers?tab=directory", label: isAr ? "العروض" : "Back to offers" }}>
-          {selectedOffer ? (
-            <>
-              <DetailHeader>
-                <div className="flex flex-wrap items-center justify-between gap-2 pe-6">
-                  <div>
-                    <DetailTitle className="text-lg font-bold text-primary">
-                      {selectedOffer.title}
-                    </DetailTitle>
-                    <p className="font-mono text-xs text-muted-foreground">
-                      {selectedOffer.code} • {selectedOffer.validRange}
-                    </p>
-                  </div>
-                  {statusBadge(selectedOffer)}
-                </div>
-              </DetailHeader>
-
-              <AdminTabBar
-                tabs={detailTabs}
-                value={detailTab}
-                onChange={setDetailTab}
-              />
-
-              <div className="max-h-88 overflow-y-auto py-2 text-xs">
-                {detailTab === "overview" ? (
-                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                    <Card className="gap-1 p-3">
-                      <span className="text-muted-foreground">
-                        {isAr ? "نوع الخصم" : "Discount"}
-                      </span>
-                      <span className="font-bold text-primary">
-                        {selectedOffer.discountLabel}
-                      </span>
-                    </Card>
-                    <Card className="gap-1 p-3">
-                      <span className="text-muted-foreground">
-                        {isAr ? "القناة" : "Channel"}
-                      </span>
-                      <span className="font-bold text-info">
-                        {selectedOffer.channelLabel}
-                      </span>
-                    </Card>
-                    <Card className="gap-1 p-3">
-                      <span className="text-muted-foreground">
-                        {isAr ? "الاستخدام" : "Usage"}
-                      </span>
-                      <span className="font-mono font-bold text-primary">
-                        {selectedOffer.usageCount} /{" "}
-                        {selectedOffer.usageLimit ?? "∞"}
-                      </span>
-                    </Card>
-                    <Card className="gap-1 p-3">
-                      <span className="text-muted-foreground">
-                        {isAr ? "إجمالي الخصم" : "Total Discount"}
-                      </span>
-                      <span className="font-mono font-bold text-accent">
-                        {selectedOffer.discountedTotal.toLocaleString()} EGP
-                      </span>
-                    </Card>
-                  </div>
-                ) : null}
-
-                {detailTab === "settings" ? (
-                  <div className="grid grid-cols-2 gap-3">
-                    <div className="rounded-lg border border-border p-3">
-                      <span className="text-muted-foreground">
-                        {isAr ? "الحد الأدنى للطلب" : "Min Order"}
-                      </span>
-                      <p className="mt-1 font-mono font-bold text-primary">
-                        {selectedOffer.minOrder} EGP
-                      </p>
-                    </div>
-                    <div className="rounded-lg border border-border p-3">
-                      <span className="text-muted-foreground">
-                        {isAr ? "التصنيف المؤهل" : "Eligible Category"}
-                      </span>
-                      <p className="mt-1 font-bold text-primary">
-                        {selectedOffer.category}
-                      </p>
-                    </div>
-                  </div>
-                ) : null}
-
-                {detailTab === "products" ? (
-                  <p className="rounded-lg border border-border p-3.5 text-muted-foreground">
-                    {isAr
-                      ? `جميع أصناف "${selectedOffer.category}" غير المصنفة كأدوية روشتة (Rx) مؤهلة تلقائياً لهذا العرض.`
-                      : `All non-Rx items in "${selectedOffer.category}" are eligible.`}
-                  </p>
-                ) : null}
-
-                {detailTab === "coupons" ? (
-                  <div className="flex items-center justify-between rounded-lg border border-border p-3.5">
-                    <span className="font-mono font-bold text-primary">
-                      {selectedOffer.code}
-                    </span>
-                    <Badge variant="success">
-                      {isAr ? "تطبيق تلقائي / كود" : "Auto / Code"}
-                    </Badge>
-                  </div>
-                ) : null}
-
-                {detailTab === "usage" ? (
-                  <div className="flex flex-col gap-2">
-                    {REDEMPTION_LOGS.slice(0, 3).map((r) => (
-                      <div
-                        key={r.id}
-                        className="flex justify-between rounded-lg border border-border px-3 py-2"
-                      >
-                        <span className="font-medium text-primary">
-                          {r.customer} • {r.ref}
-                        </span>
-                        <span className="font-mono font-bold text-primary">
-                          {r.discount}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                ) : null}
-
-                {detailTab === "performance" ? (
-                  <div className="grid grid-cols-2 gap-3">
-                    <Card className="gap-1 p-3.5">
-                      <span className="text-muted-foreground">
-                        {isAr ? "إجمالي الطلبات المرتبطة" : "Attributed Orders"}
-                      </span>
-                      <span className="font-mono text-lg font-bold text-primary">
-                        {selectedOffer.ordersValue.toLocaleString()} EGP
-                      </span>
-                    </Card>
-                    <Card className="gap-1 p-3.5">
-                      <span className="text-muted-foreground">
-                        {isAr ? "نسبة الخصم من الطلبات" : "Discount Ratio"}
-                      </span>
-                      <span className="font-mono text-lg font-bold text-info">
-                        {selectedOffer.ordersValue > 0
-                          ? (
-                              (selectedOffer.discountedTotal /
-                                selectedOffer.ordersValue) *
-                              100
-                            ).toFixed(1)
-                          : "0.0"}
-                        %
-                      </span>
-                    </Card>
-                  </div>
-                ) : null}
-
-                {detailTab === "activity" ? (
-                  <div className="flex flex-col gap-2">
-                    {auditLog.slice(0, 3).map((a) => (
-                      <div
-                        key={a.id}
-                        className="flex justify-between rounded-lg border border-border px-3 py-2"
-                      >
-                        <span className="font-medium text-primary">
-                          {a.action} ({a.actor})
-                        </span>
-                        <span className="font-mono text-muted-foreground">
-                          {a.timestamp}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                ) : null}
-              </div>
-
-              <DetailFooter>
-                {selectedOffer.status === "pending_approval" ? (
-                  <Button
-                    variant="success"
-                    onClick={() => {
-                      approveOffer(selectedOffer.id);
-                      setSelectedOffer(null);
-                    }}
-                  >
-                    {isAr ? "اعتماد العرض" : "Approve Offer"}
-                  </Button>
-                ) : null}
-              </DetailFooter>
-            </>
-          ) : null}
-      </DetailPage>
-      </>
-    );
-  }
 
   return (
     <div className="mx-auto flex max-w-350 flex-col gap-5">
@@ -812,8 +536,7 @@ export function AdminOffersCouponsView({ offerId }: { offerId?: string } = {}) {
                             size="xs"
                             variant="outline"
                             onClick={() => {
-                              setSelectedOffer(o);
-                              setDetailTab("overview");
+                              router.push(`/admin/offers/${o.id}`);
                             }}
                           >
                             {o.status === "pending_approval"
@@ -1076,8 +799,7 @@ export function AdminOffersCouponsView({ offerId }: { offerId?: string } = {}) {
                             size="xs"
                             variant="outline"
                             onClick={() => {
-                              setSelectedOffer(o);
-                              setDetailTab("overview");
+                              router.push(`/admin/offers/${o.id}`);
                             }}
                           >
                             <Eye className="size-3.5" />

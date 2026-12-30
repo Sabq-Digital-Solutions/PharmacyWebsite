@@ -1,6 +1,30 @@
 export const OFFERS_PATH = "/admin/offers";
 
+export interface OfferRules {
+  discountType: "percentage" | "fixed" | "free_delivery" | "bogo";
+  value: number;
+  cap: number | null;
+  perCustomer: number;
+  priority: number;
+  stacking: "none" | "stackable";
+  startsAt: string;
+  endsAt: string;
+  web: boolean;
+  pos: boolean;
+}
+
+export interface OfferEvent {
+  at: string;
+  actor: string;
+  action: string;
+  detail: string;
+}
+
 export interface PromoOfferRecord {
+  rules?: OfferRules;
+  /** Product ids removed from the offer by hand. */
+  excluded?: string[];
+  history?: OfferEvent[];
   id: string;
   code: string;
   title: string;
@@ -9,7 +33,7 @@ export interface PromoOfferRecord {
   channelLabel: string;
   usageCount: number;
   usageLimit: number | null;
-  status: "active" | "expiring" | "scheduled" | "pending_approval" | "draft" | "expired";
+  status: "active" | "expiring" | "scheduled" | "pending_approval" | "draft" | "expired" | "paused";
   statusLabel: string;
   validRange: string;
   category: string;
@@ -103,5 +127,90 @@ export const INITIAL_OFFERS: PromoOfferRecord[] = [
     minOrder: 300,
     discountedTotal: 0,
     ordersValue: 0,
+  },
+];
+
+/** Rules as saved on the offer, or read from the summary fields of older records. */
+export function offerRules(offer: PromoOfferRecord): OfferRules {
+  if (offer.rules) return offer.rules;
+  const label = offer.discountLabel;
+  const discountType: OfferRules["discountType"] = label.includes("%")
+    ? "percentage"
+    : label.includes("توصيل")
+      ? "free_delivery"
+      : label.includes("اشتر")
+        ? "bogo"
+        : "fixed";
+  const [from, to] = offer.validRange.split(" → ");
+  const cap = label.match(/حد (\d+)/);
+  return {
+    discountType,
+    value: parseInt(label, 10) || 0,
+    cap: cap ? Number(cap[1]) : null,
+    perCustomer: 2,
+    priority: 1,
+    stacking: "none",
+    startsAt: `${from}T00:00`,
+    endsAt: `${to ?? from}T23:59`,
+    web: true,
+    pos: offer.channel === "web_and_pos",
+  };
+}
+
+export const REDEMPTION_LOGS = [
+  {
+    id: "red-1",
+    timestamp: "2026-12-27 16:42",
+    code: "WINTER15",
+    customer: "أحمد م*** (010****4821)",
+    ref: "طلب موقع #ORD-88412",
+    channel: "الموقع",
+    discount: "120.00 EGP",
+    status: "redeemed" as const,
+    statusLabel: "تم الاسترداد",
+  },
+  {
+    id: "red-2",
+    timestamp: "2026-12-27 16:18",
+    code: "SUZ-POS-50",
+    customer: "عميل فرع (012****9910)",
+    ref: "POS شارع الجيش #INV-4410",
+    channel: "POS",
+    discount: "50.00 EGP",
+    status: "redeemed" as const,
+    statusLabel: "تم الاسترداد",
+  },
+  {
+    id: "red-3",
+    timestamp: "2026-12-27 15:55",
+    code: "WELCOME100",
+    customer: "سارة ع*** (011****3304)",
+    ref: "طلب موقع #ORD-88405",
+    channel: "الموقع",
+    discount: "0.00 EGP",
+    status: "rejected" as const,
+    statusLabel: "مرفوض: مستخدم مسبقاً",
+  },
+  {
+    id: "red-4",
+    timestamp: "2026-12-27 14:22",
+    code: "OFF-2026-019",
+    customer: "محمود س*** (010****7129)",
+    ref: "طلب موقع #ORD-88392",
+    channel: "الموقع",
+    discount: "25.00 EGP",
+    status: "redeemed" as const,
+    statusLabel: "تم الاسترداد",
+  },
+  {
+    id: "red-5",
+    timestamp: "2026-12-27 13:10",
+    code: "VIP15",
+    customer: "هند ط*** (015****2041)",
+    ref: "طلب موقع #ORD-88380",
+    channel: "الموقع",
+    discount: "0.00 EGP",
+    status: "rejected" as const,
+    statusLabel: "مرفوض: تعارض مع عرض الشتاء",
   },
 ];

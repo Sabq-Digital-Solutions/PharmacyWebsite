@@ -3,6 +3,7 @@
 import * as React from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { CheckCheck, Plus, Save, Send, Trash2 } from "lucide-react";
+import { useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { useFieldArray, useForm, useFormState, useWatch, type Control } from "react-hook-form";
 import { toast } from "sonner";
@@ -63,16 +64,22 @@ export function AdminTransferFormView() {
   const router = useRouter();
   const { branches, inventory, createTransfer, staff } = useAdmin();
   const warehouse = branches.find((b) => b.type === "warehouse") ?? branches[0];
+  // A stock record page can open this form for one product and destination.
+  const params = useSearchParams();
+  const presetTo = branches.find((b) => b.id === params.get("to") && b.id !== warehouse?.id);
+  const presetStock = inventory.find(
+    (r) => r.productId === params.get("product") && r.locationId === warehouse?.id && r.availableQty > 0,
+  );
   const form = useForm<TransferValues>({
     resolver: zodResolver(makeTransferSchema(inventory)),
     defaultValues: {
       transferType: TYPES[0],
       fromId: warehouse?.id ?? "",
-      toId: branches.find((b) => b.id !== warehouse?.id)?.id ?? "",
+      toId: presetTo?.id ?? branches.find((b) => b.id !== warehouse?.id)?.id ?? "",
       externalRef: "",
       scheduledOn: "2026-12-30",
       notes: "",
-      lines: [],
+      lines: presetStock ? [{ inventoryId: presetStock.id, units: "1", unit: UNITS[0], notes: "" }] : [],
     },
   });
   const { control } = form;

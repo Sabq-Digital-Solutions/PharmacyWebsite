@@ -21,6 +21,7 @@ import { PageBreadcrumb } from "@/components/shared/page-breadcrumb";
 import { EmptyStateCard } from "@/components/shared/empty-state-card";
 import { useStorefront } from "@/components/shared/storefront-context";
 import { OrderStatusBadge } from "@/features/orders/order-status-badge";
+import { formatDate } from "@/lib/format-date";
 import type { Locale, Order } from "@/types/domain";
 
 export function MyOrdersView() {
@@ -85,7 +86,7 @@ export function MyOrdersView() {
       {/* Header + 3 KPI Boxes matching Figma 1:15768 */}
       <div className="mb-6 flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
         <div className="flex flex-col gap-1">
-          <h1 className="text-2xl leading-8 font-bold text-primary lg:text-[32px] lg:leading-10">
+          <h1 className="max-lg:sr-only text-2xl leading-8 font-bold text-primary lg:text-[32px] lg:leading-10">
             {isAr ? "طلباتي" : "My Orders"}
           </h1>
           <p className="text-sm text-muted-foreground">
@@ -120,7 +121,7 @@ export function MyOrdersView() {
             { id: "pending_review", ar: "قيد المراجعة", en: "Pending Review" },
             { id: "processing", ar: "قيد التجهيز", en: "Processing" },
             { id: "delivered", ar: "تم التوصيل", en: "Delivered" },
-            { id: "rejected", ar: "مرفوض / ملغي", en: "Rejected" },
+            { id: "rejected", ar: "ملغي", en: "Cancelled" },
           ].map((pill) => (
             <Button
               key={pill.id}
@@ -200,7 +201,7 @@ export function MyOrdersView() {
                     #{order.orderNumber}
                   </span>
                   <span>·</span>
-                  <span>{order.createdAt}</span>
+                  <span>{formatDate(order.createdAt, locale)}</span>
                   <span>·</span>
                   <span>
                     {order.items.length} {isAr ? "منتجات" : "items"} ({order.itemsCount}{" "}

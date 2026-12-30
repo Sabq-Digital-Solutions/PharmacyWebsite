@@ -1,4 +1,6 @@
-// Pure URL rules shared by the proxy and the sign-in page.
+// Pure URL rules shared by the proxy, the server guard and the staff portal.
+
+export const ADMIN_LOGIN_PATH = "/admin-auth/login";
 
 const ADMIN_ROOT = "/admin";
 const PARSE_BASE = "http://internal.invalid";

@@ -135,7 +135,7 @@ export function CategoryListingView({ category }: CategoryListingViewProps) {
             </div>
           ) : null}
           <div className="flex flex-col gap-1">
-            <h1 className="text-2xl leading-8 font-bold text-primary">
+            <h1 className="max-lg:sr-only text-2xl leading-8 font-bold text-primary">
               {category.name[locale]}
             </h1>
             {category.description ? (

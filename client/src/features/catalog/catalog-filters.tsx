@@ -42,14 +42,18 @@ interface CatalogFiltersProps {
 }
 
 export function CatalogFilters({
-  value,
-  onChange,
+  value: applied,
+  onChange: commit,
   onReset,
   onApply,
 }: CatalogFiltersProps) {
   const locale = useLocale() as Locale;
   const isAr = locale === "ar";
   const [brandQuery, setBrandQuery] = React.useState("");
+  const [draft, setDraft] = React.useState({ applied, value: applied });
+  if (draft.applied !== applied) setDraft({ applied, value: applied });
+  const value = draft.value;
+  const onChange = (next: CatalogFilterState) => setDraft({ applied, value: next });
 
   const filteredBrands = React.useMemo(() => {
     const q = brandQuery.trim().toLowerCase();
@@ -72,7 +76,10 @@ export function CatalogFilters({
           type="button"
           variant="ghost"
           size="xs"
-          onClick={onReset}
+          onClick={() => {
+            setDraft({ applied, value: DEFAULT_CATALOG_FILTERS });
+            onReset();
+          }}
           className="gap-1 text-xs text-muted-foreground hover:text-primary"
         >
           <RotateCcw className="size-3" />
@@ -287,11 +294,17 @@ export function CatalogFilters({
         </AccordionItem>
       </Accordion>
 
-      {onApply ? (
-        <Button type="button" variant="default" className="w-full" onClick={onApply}>
-          {isAr ? "تطبيق الفلاتر" : "Apply Filters"}
-        </Button>
-      ) : null}
+      <Button
+        type="button"
+        variant="default"
+        className="w-full"
+        onClick={() => {
+          commit(value);
+          onApply?.();
+        }}
+      >
+        {isAr ? "تطبيق الفلاتر" : "Apply Filters"}
+      </Button>
     </div>
   );
 }

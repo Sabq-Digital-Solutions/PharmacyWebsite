@@ -49,7 +49,7 @@ export function BrandsDirectoryView() {
       {/* Header Card matching fig_brands.png */}
       <div className="mb-5 flex flex-col justify-between gap-4 rounded-xl border border-border bg-card p-6 lg:flex-row lg:items-center">
         <div className="flex flex-col gap-1">
-          <h1 className="text-2xl leading-8 font-bold text-primary lg:text-[32px] lg:leading-10">
+          <h1 className="max-lg:sr-only text-2xl leading-8 font-bold text-primary lg:text-[32px] lg:leading-10">
             {isAr ? "البراندات والعلامات التجارية" : "Brands & Trademarks"}
           </h1>
           <p className="text-sm text-muted-foreground">
@@ -154,7 +154,7 @@ export function BrandDetailsView({ brand }: { brand: Brand }) {
           {brand.initials}
         </span>
         <div className="flex flex-col gap-1">
-          <h1 className="text-2xl leading-8 font-bold text-primary">
+          <h1 className="max-lg:sr-only text-2xl leading-8 font-bold text-primary">
             {brand.name[locale]} ({brand.logoText})
           </h1>
           <p className="text-sm text-muted-foreground">

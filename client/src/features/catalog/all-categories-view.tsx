@@ -43,7 +43,7 @@ export function AllCategoriesView() {
         <div className="mb-8 flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
           <div className="flex w-full flex-col gap-1.5 sm:w-auto">
             <div className="flex items-center justify-between gap-3 sm:justify-start">
-              <h1 className="text-2xl leading-8 font-bold text-primary lg:text-[32px] lg:leading-10">
+              <h1 className="max-lg:sr-only text-2xl leading-8 font-bold text-primary lg:text-[32px] lg:leading-10">
                 {isAr ? "جميع أقسام الصيدلية" : "All Pharmacy Categories"}
               </h1>
               <Badge variant="secondary" className="shrink-0 text-xs font-semibold text-primary">

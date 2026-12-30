@@ -14,6 +14,7 @@ export interface AdminUser {
   name: string;
   email: string;
   phone: string;
+  avatarUrl?: string;
   role: AdminUserRole;
   branches: string[];
   status: AdminUserStatus;
@@ -48,11 +49,20 @@ export interface AdminProduct {
   imageUrl: string;
   stockByBranch: Record<string, number>;
   updatedAt: string;
+  nameEn?: string;
+  description?: string;
+  subCategory?: string;
+  comparePrice?: number;
+  trackBatches?: boolean;
+  minThreshold?: number;
 }
 
 export interface AdminCategoryItem {
   id: string;
   name: string;
+  nameEn?: string;
+  parentId?: string;
+  sortOrder?: number;
   slug: string;
   productsCount: number;
   status: "active" | "inactive";
@@ -61,6 +71,7 @@ export interface AdminCategoryItem {
 export interface AdminBrandItem {
   id: string;
   name: string;
+  nameEn?: string;
   country: string;
   productsCount: number;
   status: "active" | "inactive";
@@ -100,13 +111,27 @@ export interface AdminInventoryRecord {
 }
 
 export type AdminTransferStatus =
+  | "draft"
   | "pending_approval"
   | "approved"
   | "in_transit"
   | "received"
   | "rejected";
 
+export interface AdminTransferLine {
+  inventoryId: string;
+  productName: string;
+  units: number;
+  unit: string;
+  notes: string;
+}
+
 export interface AdminStockTransfer {
+  /** Present on transfers created from the form; older records use inventoryId + totalUnits. */
+  lines?: AdminTransferLine[];
+  transferType?: string;
+  externalRef?: string;
+  scheduledOn?: string;
   id: string;
   reference: string;
   fromLocation: string;
@@ -117,6 +142,9 @@ export interface AdminStockTransfer {
   requestedBy: string;
   createdAt: string;
   status: AdminTransferStatus;
+  /** Source stock record and destination location; needed to move balances. */
+  inventoryId?: string;
+  toLocationId?: string;
   notes?: string;
 }
 
@@ -150,9 +178,26 @@ export interface AdminOrder {
   createdAt: string;
   district: string;
   consolidationBranches?: string[];
+  /** Why the order was rejected or cancelled. */
+  statusReason?: string;
+}
+
+export interface AdminCustomerAddress {
+  id: string;
+  label: string;
+  recipient: string;
+  phone: string;
+  district: string;
+  street: string;
+  building: string;
+  floor: string;
+  instructions: string;
+  isDefault: boolean;
 }
 
 export interface AdminCustomer {
+  addresses?: AdminCustomerAddress[];
+  notes?: string;
   id: string;
   name: string;
   phone: string;
@@ -199,13 +244,25 @@ export type AdminPosStatus =
 
 export interface AdminBranch {
   id: string;
+  description?: string;
+  district?: string;
+  mapsUrl?: string;
+  altPhone?: string;
+  email?: string;
+  openTime?: string;
+  closeTime?: string;
+  workingDays?: string;
+  minStockPolicy?: string;
+  alerts?: string[];
+  notes?: string;
+  draft?: boolean;
   code: string;
   name: string;
   type: "warehouse" | "branch";
   address: string;
   phone: string;
   manager: string;
-  status: "active" | "inactive";
+  status: "active" | "suspended" | "inactive";
   posStatus: AdminPosStatus;
   posSystem: string;
   lastSyncAt: string;
@@ -316,4 +373,5 @@ export interface AdminStaffIdentity {
 export interface AdminStaffAccount extends AdminStaffIdentity {
   id: string;
   email: string;
+  branch: LocalizedText;
 }

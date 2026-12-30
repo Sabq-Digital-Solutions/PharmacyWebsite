@@ -75,14 +75,13 @@ export const addressSchema = z.object({
 export const prescriptionRequestSchema = z.object({
   fullName: z.string().trim().min(3, "minLength"),
   phone: z.string().trim().regex(egyptianPhoneRegex, "invalidPhone"),
-  district: z.string().trim().min(2, "required"),
   notes: z.string().trim().max(500).optional(),
   fileName: z.string().min(1, "fileRequired"),
 });
 
 export const insuranceRequestSchema = z.object({
   providerId: z.string().min(1, "required"),
-  cardNumber: z.string().trim().min(4, "required"),
+  cardNumber: z.string().trim().refine((value) => value === "" || value.length >= 4, "minLength"),
   fullName: z.string().trim().min(3, "minLength"),
   phone: z.string().trim().regex(egyptianPhoneRegex, "invalidPhone"),
   notes: z.string().trim().max(500).optional(),

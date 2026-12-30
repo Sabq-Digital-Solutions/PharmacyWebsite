@@ -8,6 +8,7 @@
   /* Fonts (IBM Plex Sans Arabic primary + Inter secondary/Latin) */
   --font-sans: var(--font-ibm-plex-sans-arabic), var(--font-inter), "IBM Plex Sans Arabic", "Inter", system-ui, sans-serif;
   --font-heading: var(--font-ibm-plex-sans-arabic), var(--font-inter), "IBM Plex Sans Arabic", "Inter", system-ui, sans-serif;
+  --font-script: var(--font-aref-ruqaa), var(--font-ibm-plex-sans-arabic), cursive;
   --font-mono: var(--font-inter), ui-monospace, SFMono-Regular, monospace;
 
   /* Core Shadcn Semantic Colors */

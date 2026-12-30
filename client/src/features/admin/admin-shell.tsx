@@ -68,6 +68,7 @@ import {
 import { useAdmin } from "@/features/admin/admin-context";
 import { ADMIN_SEED_ROLES } from "@/data/admin-seed";
 import { canAccessModule, getModulePath } from "@/lib/admin-access";
+import { ADMIN_LOGIN_PATH } from "@/lib/admin-return-path";
 import type { AdminModuleId } from "@/types/admin";
 import type { Locale } from "@/types/domain";
 
@@ -487,7 +488,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
                   onClick={async () => {
                     await signOut({ redirect: false });
                     toast.success(isAr ? "تم تسجيل الخروج" : "Signed out");
-                    router.replace("/auth/sign-in");
+                    router.replace(ADMIN_LOGIN_PATH);
                     router.refresh();
                   }}
                 >

@@ -149,12 +149,27 @@
     "passwordsMismatch": "Passwords do not match",
     "invalidOtp": "Verification code must be 6 digits",
     "fileRequired": "Please upload a prescription or document",
-    "minLength": "Input is too short"
+    "minLength": "Input is too short",
+    "invalidNumber": "Enter a valid number",
+    "positiveNumber": "Must be greater than zero",
+    "endAfterStart": "The end must be after the start",
+    "differentLocations": "Destination must differ from the source",
+    "exceedsAvailable": "More than the available quantity",
+    "selectOne": "Select at least one",
+    "duplicateValue": "This value is already used",
+    "barcodeFormat": "Barcode must be 8 to 14 digits",
+    "invalidUrl": "The link must start with https://",
+    "internalPath": "The link must start with /"
   },
   "adminAccess": {
     "staffRequired": "This account can't open the dashboard. Sign in with a staff account.",
     "deniedTitle": "You don't have access to this page",
     "deniedDescription": "Your role can't open this section. Ask the system owner if you need access.",
-    "backToOverview": "Back to overview"
+    "backToOverview": "Back to overview",
+    "sessionBadge": "Active session • This section is restricted",
+    "activeAccount": "Signed in as",
+    "role": "Role",
+    "branch": "Branch",
+    "authorizedSections": "Your sections"
   }
 }

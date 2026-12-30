@@ -11,6 +11,8 @@ import {
 import { useTranslations } from "next-intl";
 import { Link, usePathname } from "@/i18n/navigation";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { OPEN_ASSISTANT_EVENT } from "@/components/shared/pharmacy-chatbot";
 import { useStorefront } from "@/components/shared/storefront-context";
 
 export function MobileBottomNav() {
@@ -25,7 +27,7 @@ export function MobileBottomNav() {
     { href: "/", label: tn("home"), icon: Home, match: (p: string) => p === "/" },
     { href: "/categories", label: tn("categoriesShort"), icon: LayoutGrid, match: (p: string) => p.startsWith("/categories") },
     { href: "/cart", label: tc("cart"), icon: ShoppingCart, match: (p: string) => p.startsWith("/cart"), badge: cartCount },
-    { href: "/services", label: tc("assistant"), icon: Headset, match: (p: string) => p.startsWith("/services") },
+    { href: "/services", label: tc("assistant"), icon: Headset, match: (p: string) => p.startsWith("/services"), assistant: true },
     {
       href: isAuthenticated ? "/account" : "/auth/sign-in",
       label: isAuthenticated ? tc("myAccount") : tc("signInShort"),
@@ -34,6 +36,9 @@ export function MobileBottomNav() {
         p.startsWith("/account") || p.startsWith("/orders") || p.startsWith("/auth"),
     },
   ];
+
+  // Sign-in screens stand on their own, as in the design.
+  if (pathname.startsWith("/auth")) return null;
 
   return (
     <nav
@@ -44,16 +49,9 @@ export function MobileBottomNav() {
         {items.map((item) => {
           const Icon = item.icon;
           const active = item.match(pathname);
-          return (
-            <Link
-              key={item.label}
-              href={item.href}
-              className={`relative flex h-full flex-col items-center justify-center gap-1 text-[11px] leading-4 font-medium transition-colors ${
-                active
-                  ? "text-primary"
-                  : "text-muted-foreground hover:text-primary"
-              }`}
-            >
+          const className = `relative flex h-full flex-col items-center justify-center gap-1 text-[11px] leading-4 font-medium transition-colors ${ active ? "text-primary" : "text-muted-foreground hover:text-primary" }`;
+          const content = (
+            <>
               <span
                 className={`relative flex h-8 w-14 items-center justify-center rounded-full transition-colors ${
                   active ? "bg-secondary text-primary" : ""
@@ -70,6 +68,21 @@ export function MobileBottomNav() {
                 ) : null}
               </span>
               <span className={`truncate ${active ? "font-bold" : ""}`}>{item.label}</span>
+            </>
+          );
+          return "assistant" in item ? (
+            <Button
+              key={item.label}
+              type="button"
+              variant="ghost"
+              className={`${className} h-full rounded-none px-0`}
+              onClick={() => window.dispatchEvent(new Event(OPEN_ASSISTANT_EVENT))}
+            >
+              {content}
+            </Button>
+          ) : (
+            <Link key={item.label} href={item.href} className={className}>
+              {content}
             </Link>
           );
         })}

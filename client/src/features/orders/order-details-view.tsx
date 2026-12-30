@@ -20,6 +20,7 @@ import { PageBreadcrumb } from "@/components/shared/page-breadcrumb";
 import { EmptyStateCard } from "@/components/shared/empty-state-card";
 import { useStorefront } from "@/components/shared/storefront-context";
 import { OrderStatusBadge } from "@/features/orders/order-status-badge";
+import { formatDate } from "@/lib/format-date";
 import type { Locale, OrderStatus } from "@/types/domain";
 
 const TIMELINE_STEPS: { key: OrderStatus; num: number; ar: string; en: string }[] = [
@@ -96,8 +97,8 @@ export function OrderDetailsView({ orderNumber }: { orderNumber: string }) {
           </div>
           <p className="text-xs text-muted-foreground">
             {isAr
-              ? `تاريخ الطلب: ${order.createdAt} · آخر تحديث: ${order.createdAt}`
-              : `Placed: ${order.createdAt} · Last update: ${order.createdAt}`}
+              ? `تاريخ الطلب: ${formatDate(order.createdAt, locale)} · آخر تحديث: ${formatDate(order.createdAt, locale)}`
+              : `Placed: ${formatDate(order.createdAt, locale)} · Last update: ${formatDate(order.createdAt, locale)}`}
           </p>
         </div>
 

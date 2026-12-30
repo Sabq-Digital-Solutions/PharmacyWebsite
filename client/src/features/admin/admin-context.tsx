@@ -49,6 +49,24 @@ import type {
 
 type AuditEntryInput = Omit<AdminAuditEntry, "id" | "timestamp" | "actor">;
 
+/** A stock record with a new physical balance and the figures derived from it. */
+function withStock(rec: AdminInventoryRecord, physical: number): AdminInventoryRecord {
+  const physicalQty = Math.max(0, physical);
+  const availableQty = Math.max(0, physicalQty - rec.reservedQty);
+  return {
+    ...rec,
+    physicalQty,
+    availableQty,
+    status:
+      availableQty === 0
+        ? "out_of_stock"
+        : availableQty < rec.minThreshold
+          ? "low_stock"
+          : "in_stock",
+    lastMovement: "2026-12-27 16:45",
+  };
+}
+
 interface AdminContextValue {
   staff: AdminStaffIdentity;
   sidebarCollapsed: boolean;
@@ -79,20 +97,26 @@ interface AdminContextValue {
   updateProduct: (id: string, patch: Partial<AdminProduct>) => void;
   addCategory: (c: Omit<AdminCategoryItem, "id">) => void;
   addBrand: (b: Omit<AdminBrandItem, "id">) => void;
+  updateCategory: (id: string, patch: Partial<AdminCategoryItem>) => void;
+  updateBrand: (id: string, patch: Partial<AdminBrandItem>) => void;
   addImportJob: (j: Omit<AdminImportJob, "id" | "createdAt">) => void;
 
   inventory: AdminInventoryRecord[];
   transfers: AdminStockTransfer[];
   adjustStock: (recordId: string, delta: number, reason: string) => void;
-  createTransfer: (t: Omit<AdminStockTransfer, "id" | "reference" | "createdAt" | "status">) => void;
-  updateTransferStatus: (id: string, status: AdminTransferStatus) => void;
+  createTransfer: (
+    t: Omit<AdminStockTransfer, "id" | "reference" | "createdAt" | "status"> & { status?: AdminTransferStatus },
+  ) => void;
+  /** Returns false when the source no longer holds enough units to dispatch. */
+  updateTransferStatus: (id: string, status: AdminTransferStatus) => boolean;
 
   orders: AdminOrder[];
-  updateOrderStatus: (id: string, status: AdminOrderStatus) => void;
+  updateOrderStatus: (id: string, status: AdminOrderStatus, reason?: string) => void;
   assignOrder: (id: string, staffName: string) => void;
 
   customers: AdminCustomer[];
   addCustomer: (c: Omit<AdminCustomer, "id" | "ordersCount" | "totalSpent" | "joinedAt" | "lastOrderAt">) => void;
+  updateCustomer: (id: string, patch: Partial<AdminCustomer>) => void;
   linkGuestCustomer: (id: string) => void;
 
   insuranceClaims: AdminInsuranceClaim[];
@@ -114,6 +138,9 @@ interface AdminContextValue {
 
   auditLog: AdminAuditEntry[];
   appendAudit: (entry: AuditEntryInput) => void;
+
+  moduleState: Record<string, unknown>;
+  setModuleState: React.Dispatch<React.SetStateAction<Record<string, unknown>>>;
 }
 
 const AdminContext = React.createContext<AdminContextValue | null>(null);
@@ -158,6 +185,7 @@ export function AdminProvider({
     ADMIN_SEED_NOTIFICATIONS
   );
   const [auditLog, setAuditLog] = React.useState<AdminAuditEntry[]>(ADMIN_SEED_AUDIT_LOG);
+  const [moduleState, setModuleState] = React.useState<Record<string, unknown>>({});
 
   const appendAudit = React.useCallback(
     (entry: AuditEntryInput) => {
@@ -195,8 +223,15 @@ export function AdminProvider({
       setBranches((prev) =>
         prev.map((b) => (b.id === id ? { ...b, ...patch } : b))
       );
+      appendAudit({
+        module: "الفروع",
+        action: "تعديل بيانات فرع",
+        target: patch.code ?? id,
+        branch: patch.name ?? "السويس",
+        severity: "info",
+      });
     },
-    []
+    [appendAudit]
   );
 
   const addUser = React.useCallback(
@@ -221,15 +256,32 @@ export function AdminProvider({
     [appendAudit]
   );
 
-  const updateUser = React.useCallback((id: string, patch: Partial<AdminUser>) => {
-    setUsers((prev) => prev.map((u) => (u.id === id ? { ...u, ...patch } : u)));
-  }, []);
+  const updateUser = React.useCallback(
+    (id: string, patch: Partial<AdminUser>) => {
+      setUsers((prev) => prev.map((u) => (u.id === id ? { ...u, ...patch } : u)));
+      appendAudit({
+        module: "المستخدمون",
+        action: "تعديل بيانات مستخدم",
+        target: patch.email ?? id,
+        branch: patch.branches?.[0] ?? "جميع الفروع",
+        severity: "info",
+      });
+    },
+    [appendAudit]
+  );
 
   const toggleUserStatus = React.useCallback(
     (id: string, status: AdminUserStatus) => {
       setUsers((prev) => prev.map((u) => (u.id === id ? { ...u, status } : u)));
+      appendAudit({
+        module: "المستخدمون",
+        action: `تغيير حالة الحساب إلى ${status}`,
+        target: id,
+        branch: "جميع الفروع",
+        severity: status === "active" ? "success" : "warning",
+      });
     },
-    []
+    [appendAudit]
   );
 
   const toggleRolePermission = React.useCallback(
@@ -247,8 +299,15 @@ export function AdminProvider({
             : r
         )
       );
+      appendAudit({
+        module: "المستخدمون",
+        action: `تعديل صلاحية ${permKey}`,
+        target: roleId,
+        branch: "جميع الفروع",
+        severity: "warning",
+      });
     },
-    []
+    [appendAudit]
   );
 
   const addProduct = React.useCallback(
@@ -275,17 +334,63 @@ export function AdminProvider({
           p.id === id ? { ...p, ...patch, updatedAt: "2026-12-27 16:45" } : p
         )
       );
+      appendAudit({
+        module: "المنتجات",
+        action: "تعديل بيانات منتج",
+        target: patch.sku ?? id,
+        branch: "الكتالوج المركزي",
+        severity: "info",
+      });
     },
-    []
+    [appendAudit]
   );
 
-  const addCategory = React.useCallback((c: Omit<AdminCategoryItem, "id">) => {
-    setCategories((prev) => [...prev, { ...c, id: nextId("ac") }]);
-  }, []);
+  const addCategory = React.useCallback(
+    (c: Omit<AdminCategoryItem, "id">) => {
+      setCategories((prev) => [...prev, { ...c, id: nextId("ac") }]);
+      appendAudit({ module: "المنتجات", action: "إضافة تصنيف", target: c.name, branch: "الكتالوج المركزي", severity: "success" });
+    },
+    [appendAudit]
+  );
 
-  const addBrand = React.useCallback((b: Omit<AdminBrandItem, "id">) => {
-    setBrands((prev) => [...prev, { ...b, id: nextId("ab") }]);
-  }, []);
+  const addBrand = React.useCallback(
+    (b: Omit<AdminBrandItem, "id">) => {
+      setBrands((prev) => [...prev, { ...b, id: nextId("ab") }]);
+      appendAudit({ module: "المنتجات", action: "إضافة علامة تجارية", target: b.name, branch: "الكتالوج المركزي", severity: "success" });
+    },
+    [appendAudit]
+  );
+
+  // Products keep the category and brand by name, so a rename follows through.
+  const updateCategory = React.useCallback(
+    (id: string, patch: Partial<AdminCategoryItem>) => {
+      const previous = categories.find((c) => c.id === id);
+      if (!previous) return;
+      setCategories((prev) => prev.map((c) => (c.id === id ? { ...c, ...patch } : c)));
+      if (patch.name && patch.name !== previous.name) {
+        setProducts((prev) =>
+          prev.map((p) => (p.category === previous.name ? { ...p, category: patch.name! } : p))
+        );
+      }
+      appendAudit({ module: "المنتجات", action: "تعديل تصنيف", target: patch.name ?? previous.name, branch: "الكتالوج المركزي", severity: "info" });
+    },
+    [appendAudit, categories]
+  );
+
+  const updateBrand = React.useCallback(
+    (id: string, patch: Partial<AdminBrandItem>) => {
+      const previous = brands.find((b) => b.id === id);
+      if (!previous) return;
+      setBrands((prev) => prev.map((b) => (b.id === id ? { ...b, ...patch } : b)));
+      if (patch.name && patch.name !== previous.name) {
+        setProducts((prev) =>
+          prev.map((p) => (p.brand === previous.name ? { ...p, brand: patch.name! } : p))
+        );
+      }
+      appendAudit({ module: "المنتجات", action: "تعديل علامة تجارية", target: patch.name ?? previous.name, branch: "الكتالوج المركزي", severity: "info" });
+    },
+    [appendAudit, brands]
+  );
 
   const addImportJob = React.useCallback(
     (j: Omit<AdminImportJob, "id" | "createdAt">) => {
@@ -307,24 +412,9 @@ export function AdminProvider({
   const adjustStock = React.useCallback(
     (recordId: string, delta: number, reason: string) => {
       setInventory((prev) =>
-        prev.map((rec) => {
-          if (rec.id !== recordId) return rec;
-          const nextPhysical = Math.max(0, rec.physicalQty + delta);
-          const nextAvailable = Math.max(0, nextPhysical - rec.reservedQty);
-          const nextStatus =
-            nextAvailable === 0
-              ? "out_of_stock"
-              : nextAvailable < rec.minThreshold
-                ? "low_stock"
-                : "in_stock";
-          return {
-            ...rec,
-            physicalQty: nextPhysical,
-            availableQty: nextAvailable,
-            status: nextStatus,
-            lastMovement: "2026-12-27 16:45",
-          };
-        })
+        prev.map((rec) =>
+          rec.id === recordId ? withStock(rec, rec.physicalQty + delta) : rec
+        )
       );
       appendAudit({
         module: "المخزون",
@@ -338,7 +428,7 @@ export function AdminProvider({
   );
 
   const createTransfer = React.useCallback(
-    (t: Omit<AdminStockTransfer, "id" | "reference" | "createdAt" | "status">) => {
+    (t: Omit<AdminStockTransfer, "id" | "reference" | "createdAt" | "status"> & { status?: AdminTransferStatus }) => {
       const ref = `TRF-2026-0${413 + idCounter.current}`;
       setTransfers((prev) => [
         {
@@ -346,7 +436,7 @@ export function AdminProvider({
           id: nextId("tr"),
           reference: ref,
           createdAt: "2026-12-27 16:45",
-          status: "pending_approval",
+          status: t.status ?? "pending_approval",
         },
         ...prev,
       ]);
@@ -363,21 +453,72 @@ export function AdminProvider({
 
   const updateTransferStatus = React.useCallback(
     (id: string, status: AdminTransferStatus) => {
-      setTransfers((prev) =>
-        prev.map((t) => (t.id === id ? { ...t, status } : t))
-      );
+      const transfer = transfers.find((t) => t.id === id);
+      if (!transfer) return false;
+      const lines =
+        transfer.lines ??
+        (transfer.inventoryId
+          ? [{ inventoryId: transfer.inventoryId, units: transfer.totalUnits }]
+          : []);
+      const moves = lines.flatMap((line) => {
+        const source = inventory.find((r) => r.id === line.inventoryId);
+        return source ? [{ source, units: line.units }] : [];
+      });
+      if (status === "in_transit") {
+        if (moves.some(({ source, units }) => source.availableQty < units)) return false;
+        setInventory((prev) =>
+          prev.map((r) => {
+            const move = moves.find(({ source }) => source.id === r.id);
+            return move ? withStock(r, r.physicalQty - move.units) : r;
+          })
+        );
+      }
+      if (status === "received") {
+        const destination = branches.find((b) => b.id === transfer.toLocationId);
+        const newIds = moves.map(() => nextId("inv"));
+        setInventory((prev) =>
+          moves.reduce((rows, { source, units }, index) => {
+            const target = rows.find(
+              (r) => r.productId === source.productId && r.locationId === transfer.toLocationId
+            );
+            if (target) {
+              return rows.map((r) => (r.id === target.id ? withStock(r, r.physicalQty + units) : r));
+            }
+            if (!destination) return rows;
+            const created: AdminInventoryRecord = {
+              ...source,
+              id: newIds[index],
+              locationId: destination.id,
+              locationName: destination.name,
+              isWarehouse: destination.type === "warehouse",
+              reservedQty: 0,
+              inTransferQty: 0,
+            };
+            return [...rows, withStock(created, units)];
+          }, prev)
+        );
+      }
+      setTransfers((prev) => prev.map((t) => (t.id === id ? { ...t, status } : t)));
+      appendAudit({
+        module: "المخزون",
+        action: `تحديث حالة التحويل إلى ${status}`,
+        target: transfer.reference,
+        branch: transfer.toLocation,
+        severity: "info",
+      });
+      return true;
     },
-    []
+    [transfers, inventory, branches, appendAudit]
   );
 
   const updateOrderStatus = React.useCallback(
-    (id: string, status: AdminOrderStatus) => {
+    (id: string, status: AdminOrderStatus, reason?: string) => {
       setOrders((prev) =>
-        prev.map((o) => (o.id === id ? { ...o, status } : o))
+        prev.map((o) => (o.id === id ? { ...o, status, statusReason: reason } : o))
       );
       appendAudit({
         module: "الطلبات",
-        action: `تحديث حالة الطلب إلى ${status}`,
+        action: `تحديث حالة الطلب إلى ${status}${reason ? ` — ${reason}` : ""}`,
         target: id,
         branch: "السويس",
         severity: status === "cancelled" ? "destructive" : "success",
@@ -386,11 +527,15 @@ export function AdminProvider({
     [appendAudit]
   );
 
-  const assignOrder = React.useCallback((id: string, staffName: string) => {
-    setOrders((prev) =>
-      prev.map((o) => (o.id === id ? { ...o, assignedTo: staffName } : o))
-    );
-  }, []);
+  const assignOrder = React.useCallback(
+    (id: string, staffName: string) => {
+      setOrders((prev) =>
+        prev.map((o) => (o.id === id ? { ...o, assignedTo: staffName } : o))
+      );
+      appendAudit({ module: "الطلبات", action: `إسناد الطلب إلى ${staffName}`, target: id, branch: "السويس", severity: "info" });
+    },
+    [appendAudit]
+  );
 
   const addCustomer = React.useCallback(
     (
@@ -410,8 +555,17 @@ export function AdminProvider({
         },
         ...prev,
       ]);
+      appendAudit({ module: "العملاء", action: "إضافة عميل", target: c.name, branch: c.district, severity: "success" });
     },
-    []
+    [appendAudit]
+  );
+
+  const updateCustomer = React.useCallback(
+    (id: string, patch: Partial<AdminCustomer>) => {
+      setCustomers((prev) => prev.map((c) => (c.id === id ? { ...c, ...patch } : c)));
+      appendAudit({ module: "العملاء", action: "تعديل بيانات عميل", target: patch.name ?? id, branch: patch.district ?? "السويس", severity: "info" });
+    },
+    [appendAudit]
   );
 
   const linkGuestCustomer = React.useCallback((id: string) => {
@@ -482,19 +636,24 @@ export function AdminProvider({
         { ...o, id: nextId("oc"), usageCount: 0 },
         ...prev,
       ]);
+      appendAudit({ module: "العروض", action: "إنشاء كوبون", target: o.code, branch: "جميع الفروع", severity: "success" });
     },
-    []
+    [appendAudit]
   );
 
-  const toggleOfferStatus = React.useCallback((id: string) => {
-    setOffersCoupons((prev) =>
-      prev.map((o) =>
-        o.id === id
-          ? { ...o, status: o.status === "active" ? "expired" : "active" }
-          : o
-      )
-    );
-  }, []);
+  const toggleOfferStatus = React.useCallback(
+    (id: string) => {
+      setOffersCoupons((prev) =>
+        prev.map((o) =>
+          o.id === id
+            ? { ...o, status: o.status === "active" ? "expired" : "active" }
+            : o
+        )
+      );
+      appendAudit({ module: "العروض", action: "تغيير حالة كوبون", target: id, branch: "جميع الفروع", severity: "info" });
+    },
+    [appendAudit]
+  );
 
   const markNotificationRead = React.useCallback((id: string) => {
     setNotifications((prev) =>
@@ -544,6 +703,8 @@ export function AdminProvider({
       updateProduct,
       addCategory,
       addBrand,
+      updateCategory,
+      updateBrand,
       addImportJob,
       inventory,
       transfers,
@@ -555,6 +716,7 @@ export function AdminProvider({
       assignOrder,
       customers,
       addCustomer,
+      updateCustomer,
       linkGuestCustomer,
       insuranceClaims,
       updateInsuranceStatus,
@@ -571,6 +733,8 @@ export function AdminProvider({
       markAllNotificationsRead,
       auditLog,
       appendAudit,
+      moduleState,
+      setModuleState,
     }),
     [
       staff,
@@ -596,6 +760,8 @@ export function AdminProvider({
       updateProduct,
       addCategory,
       addBrand,
+      updateCategory,
+      updateBrand,
       addImportJob,
       inventory,
       transfers,
@@ -607,6 +773,7 @@ export function AdminProvider({
       assignOrder,
       customers,
       addCustomer,
+      updateCustomer,
       linkGuestCustomer,
       insuranceClaims,
       updateInsuranceStatus,
@@ -623,6 +790,7 @@ export function AdminProvider({
       markAllNotificationsRead,
       auditLog,
       appendAudit,
+      moduleState,
     ]
   );
 
@@ -633,4 +801,28 @@ export function useAdmin() {
   const ctx = React.useContext(AdminContext);
   if (!ctx) throw new Error("useAdmin must be used inside AdminProvider");
   return ctx;
+}
+
+/**
+ * `useState` for data a module owns (banners, rules, settings…). It lives in the
+ * provider, so what was saved survives moving between dashboard modules.
+ */
+export function useAdminState<T>(
+  key: string,
+  initial: T | (() => T)
+): [T, React.Dispatch<React.SetStateAction<T>>] {
+  const { moduleState, setModuleState } = useAdmin();
+  const [fallback] = React.useState<T>(initial);
+  const value = (key in moduleState ? moduleState[key] : fallback) as T;
+  const setValue = React.useCallback(
+    (next: React.SetStateAction<T>) =>
+      setModuleState((prev) => {
+        const current = (key in prev ? prev[key] : fallback) as T;
+        const resolved =
+          typeof next === "function" ? (next as (value: T) => T)(current) : next;
+        return { ...prev, [key]: resolved };
+      }),
+    [key, fallback, setModuleState]
+  );
+  return [value, setValue];
 }

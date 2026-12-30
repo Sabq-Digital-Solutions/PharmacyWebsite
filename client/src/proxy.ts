@@ -3,7 +3,11 @@ import createMiddleware from "next-intl/middleware";
 import { auth } from "./auth";
 import { routing } from "./i18n/routing";
 import { isStaffRole } from "./lib/admin-access";
-import { isAdminPathname, splitLocalePrefix } from "./lib/admin-return-path";
+import {
+  ADMIN_LOGIN_PATH,
+  isAdminPathname,
+  splitLocalePrefix,
+} from "./lib/admin-return-path";
 
 const intlProxy = createMiddleware(routing);
 
@@ -14,7 +18,7 @@ const adminProxy = auth((request) => {
   if (isLocaleRedirect || isStaffRole(request.auth?.user.role)) return response;
 
   const { prefix, pathname } = splitLocalePrefix(request.nextUrl.pathname, routing.locales);
-  const signInUrl = new URL(`${prefix}/auth/sign-in`, request.url);
+  const signInUrl = new URL(`${prefix}${ADMIN_LOGIN_PATH}`, request.url);
   signInUrl.searchParams.set("callbackUrl", `${pathname}${request.nextUrl.search}`);
   return NextResponse.redirect(signInUrl);
 });

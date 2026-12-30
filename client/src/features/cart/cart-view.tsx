@@ -82,12 +82,12 @@ export function CartView() {
       />
 
       {/* Header Row matching Figma 1:8680 */}
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3 max-lg:mb-0">
         <div className="flex flex-wrap items-center gap-3">
-          <h1 className="text-2xl leading-8 font-bold text-primary lg:text-[32px] lg:leading-10">
+          <h1 className="max-lg:sr-only text-2xl leading-8 font-bold text-primary lg:text-[32px] lg:leading-10">
             {isAr ? "سلة التسوق" : "Shopping Cart"}
           </h1>
-          <Badge variant="secondary" className="px-3 py-1 text-xs font-semibold text-primary">
+          <Badge variant="secondary" className="px-3 py-1 text-xs font-semibold text-primary max-lg:hidden">
             {isAr
               ? `${enrichedItems.length} منتجات (${cartCount} قطع)`
               : `${enrichedItems.length} items (${cartCount} pcs)`}
@@ -96,7 +96,7 @@ export function CartView() {
 
         <Link
           href="/categories"
-          className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline"
+          className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline max-lg:hidden"
         >
           <ArrowRight className="size-4 ltr:rotate-180" />
           <span>{isAr ? "متابعة التسوق" : "Continue Shopping"}</span>
@@ -267,10 +267,10 @@ export function CartView() {
                           type="button"
                           variant="ghost"
                           size="icon-xs"
-                          aria-label={isAr ? "زيادة الكمية" : "Increase"}
-                          onClick={() => updateCartQuantity(product.id, quantity + 1)}
+                          aria-label={isAr ? "تقليل الكمية" : "Decrease"}
+                          onClick={() => updateCartQuantity(product.id, quantity - 1)}
                         >
-                          <Plus className="size-3.5" />
+                          <Minus className="size-3.5" />
                         </Button>
                         <span className="min-w-8 text-center text-sm font-bold tabular-nums">
                           {quantity}
@@ -279,10 +279,11 @@ export function CartView() {
                           type="button"
                           variant="ghost"
                           size="icon-xs"
-                          aria-label={isAr ? "تقليل الكمية" : "Decrease"}
-                          onClick={() => updateCartQuantity(product.id, quantity - 1)}
+                          aria-label={isAr ? "زيادة الكمية" : "Increase"}
+                          disabled={quantity >= product.stockQuantity}
+                          onClick={() => updateCartQuantity(product.id, quantity + 1)}
                         >
-                          <Minus className="size-3.5" />
+                          <Plus className="size-3.5" />
                         </Button>
                       </div>
 
@@ -351,7 +352,8 @@ export function CartView() {
                 </span>
               </div>
 
-              <div className="flex flex-col gap-2.5 pt-1">
+              {/* Small screens use the sticky bar below instead. */}
+              <div className="hidden flex-col gap-2.5 pt-1 lg:flex">
                 <Button
                   asChild
                   variant="accent"

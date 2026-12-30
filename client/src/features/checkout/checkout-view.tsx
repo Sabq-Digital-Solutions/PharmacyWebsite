@@ -243,7 +243,7 @@ export function CheckoutView() {
       <div className="mb-5 flex flex-col gap-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-col gap-1">
-            <h1 className="text-2xl leading-8 font-bold text-primary lg:text-[32px] lg:leading-10">
+            <h1 className="max-lg:sr-only text-2xl leading-8 font-bold text-primary lg:text-[32px] lg:leading-10">
               {isAr ? "إتمام الطلب" : "Checkout"}
             </h1>
             <p className="text-sm text-muted-foreground">

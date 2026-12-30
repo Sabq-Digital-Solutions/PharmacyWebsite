@@ -18,7 +18,7 @@ export interface BreadcrumbEntry {
 
 export function PageBreadcrumb({ items }: { items: BreadcrumbEntry[] }) {
   return (
-    <Breadcrumb className="mb-4">
+    <Breadcrumb className="mb-4 max-lg:hidden">
       <BreadcrumbList>
         {items.map((item, idx) => {
           const isLast = idx === items.length - 1;

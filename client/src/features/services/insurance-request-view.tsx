@@ -22,6 +22,7 @@ import {
 import { PageBreadcrumb } from "@/components/shared/page-breadcrumb";
 import { SEED_INSURANCE_PARTNERS } from "@/data/seed";
 import { insuranceRequestSchema, isAcceptedUpload } from "@/lib/validators";
+import { useStorefront } from "@/components/shared/storefront-context";
 import type { Locale } from "@/types/domain";
 
 export function InsuranceRequestView() {
@@ -41,6 +42,7 @@ export function InsuranceRequestView() {
   const [docsFile, setDocsFile] = React.useState("");
   const [error, setError] = React.useState("");
   const [submittedRef, setSubmittedRef] = React.useState("");
+  const { addServiceRequest } = useStorefront();
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -53,7 +55,7 @@ export function InsuranceRequestView() {
       notes,
       fileName: cardFile,
     });
-    if (!parsed.success || !/^\S+@\S+\.\S+$/.test(email.trim()) || !docsFile) {
+    if (!parsed.success || (email.trim() !== "" && !/^\S+@\S+\.\S+$/.test(email.trim())) || !docsFile) {
       setError(
         isAr
           ? "يرجى إكمال البيانات المطلوبة ورفع صورة بطاقة التأمين والمستندات الداعمة."
@@ -63,6 +65,15 @@ export function InsuranceRequestView() {
     }
     const ref = `INS-2026-${String(Date.now()).slice(-3)}`;
     setSubmittedRef(ref);
+    const isRx = requestType === "rx_insurance";
+    addServiceRequest({
+      type: "insurance",
+      reference: ref,
+      detail: {
+        ar: `${isRx ? "صرف روشتة بالتأمين" : "طلب تأمين طبي"} — قيد المراجعة، وهنتواصل معك على ${phone.trim()}.`,
+        en: `${isRx ? "Prescription dispensing" : "Insurance request"} under review; we will call ${phone.trim()}.`,
+      },
+    });
     toast.success(isAr ? "تم إرسال طلب التأمين الطبي بنجاح" : "Insurance request submitted");
   };
 
@@ -105,7 +116,7 @@ export function InsuranceRequestView() {
       {/* Header Card with Notice Alert matching Figma 1:31844 */}
       <Card className="mb-6 gap-4 rounded-xl border border-border bg-card p-6 sm:p-8">
         <div className="flex flex-col gap-1">
-          <h1 className="text-2xl leading-8 font-bold text-primary lg:text-[32px] lg:leading-10">
+          <h1 className="max-lg:sr-only text-2xl leading-8 font-bold text-primary lg:text-[32px] lg:leading-10">
             {isAr ? "طلبات التأمين الطبي" : "Medical Insurance Requests"}
           </h1>
           <p className="text-sm text-muted-foreground">
@@ -161,7 +172,9 @@ export function InsuranceRequestView() {
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="ins-email">
                 {isAr ? "البريد الإلكتروني" : "Email Address"}{" "}
-                <span className="text-destructive">*</span>
+                <span className="text-xs font-normal text-muted-foreground">
+                  ({isAr ? "اختياري" : "Optional"})
+                </span>
               </Label>
               <Input
                 id="ins-email"
@@ -197,7 +210,9 @@ export function InsuranceRequestView() {
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="ins-card">
                 {isAr ? "رقم العضوية / البوليصة" : "Membership / Policy No."}{" "}
-                <span className="text-destructive">*</span>
+                <span className="text-xs font-normal text-muted-foreground">
+                  ({isAr ? "اختياري" : "Optional"})
+                </span>
               </Label>
               <Input
                 id="ins-card"

@@ -5,7 +5,6 @@ import Image from "next/image";
 import {
   AlertTriangle,
   CalendarClock,
-  CheckCircle2,
   Edit3,
   ExternalLink,
   Eye,
@@ -25,6 +24,7 @@ import {
   Star,
   Upload,
 } from "lucide-react";
+import { useSearchParams } from "next/navigation";
 import { useLocale } from "next-intl";
 import { toast } from "sonner";
 import { Link } from "@/i18n/navigation";
@@ -32,9 +32,9 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import {  } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
-import { Textarea } from "@/components/ui/textarea";
+import {  } from "@/components/ui/textarea";
 import {
   Select,
   SelectContent,
@@ -58,8 +58,20 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { AdminTabBar, type AdminTabOption } from "@/features/admin/admin-tab-bar";
-import { useAdmin } from "@/features/admin/admin-context";
+import { useAdmin, useAdminState } from "@/features/admin/admin-context";
+import {  } from "@/lib/validators";
 import type { Locale } from "@/types/domain";
+import { useRouter } from "@/i18n/navigation";
+import {
+  INITIAL_BANNERS,
+  INITIAL_MEDIA,
+  INITIAL_PAGES,
+  INITIAL_SECTIONS,
+  type BannerItem,
+  type HomepageSectionItem,
+  type StaticPageItem,
+  type MediaAssetItem,
+} from "@/features/admin/content/content-shared";
 
 type CmsSubTab =
   | "overview"
@@ -69,251 +81,6 @@ type CmsSubTab =
   | "media"
   | "publishing"
   | "audit";
-
-interface BannerItem {
-  id: string;
-  title: string;
-  position: string;
-  linkedOffer: string;
-  offerStatus: "active" | "expired" | "direct";
-  period: string;
-  status: "published" | "auto_paused" | "draft" | "scheduled";
-  imageUrl: string;
-  ctaLabel: string;
-  ctaHref: string;
-}
-
-interface HomepageSectionItem {
-  id: string;
-  name: string;
-  slot: string;
-  summary: string;
-  status: "published" | "draft";
-  updatedAt: string;
-  editor: string;
-}
-
-interface StaticPageItem {
-  id: string;
-  title: string;
-  slug: string;
-  type: "static" | "faq" | "contact" | "policy";
-  status: "published" | "scheduled" | "draft";
-  seoTitle: string;
-  seoDescription: string;
-  body: string;
-  updatedAt: string;
-}
-
-interface MediaAssetItem {
-  id: string;
-  filename: string;
-  url: string;
-  dimensions: string;
-  size: string;
-  alt: string;
-  usedIn: string[];
-  uploadedAt: string;
-}
-
-const INITIAL_BANNERS: BannerItem[] = [
-  {
-    id: "bn-1",
-    title: "رعاية صحية متكاملة – السويس",
-    position: "البانر الرئيسي (Hero)",
-    linkedOffer: "رابط مباشر (/offers)",
-    offerStatus: "direct",
-    period: "دائم",
-    status: "published",
-    imageUrl: "/images/cms-media-4.webp",
-    ctaLabel: "تصفح العروض",
-    ctaHref: "/offers",
-  },
-  {
-    id: "bn-2",
-    title: "خصم 15% على فيتامينات الشتاء",
-    position: "البانر الترويجي الأوسط",
-    linkedOffer: "OFF-2026-014 (نشط)",
-    offerStatus: "active",
-    period: "2026-12-15 → 2027-01-15",
-    status: "published",
-    imageUrl: "/images/cms-media-3.webp",
-    ctaLabel: "اطلب الآن",
-    ctaHref: "/offers",
-  },
-  {
-    id: "bn-3",
-    title: "عروض العناية بالبشرة",
-    position: "البانر الترويجي الأوسط",
-    linkedOffer: "OFF-2026-008 (منتهي)",
-    offerStatus: "expired",
-    period: "2026-11-01 → 2026-12-01",
-    status: "auto_paused",
-    imageUrl: "/images/cms-media-1.webp",
-    ctaLabel: "عرض المنتجات",
-    ctaHref: "/categories",
-  },
-];
-
-const INITIAL_SECTIONS: HomepageSectionItem[] = [
-  {
-    id: "sec-1",
-    name: "الشريط الإعلاني العلوي",
-    slot: "Top Announcement Bar",
-    summary: "خدمة التوصيل داخل مدينة السويس — اطلب بالروشتة أو بالتأمين الطبي بسهولة.",
-    status: "published",
-    updatedAt: "2026-12-27 10:15",
-    editor: "د. محمود عمران",
-  },
-  {
-    id: "sec-2",
-    name: "البانر الرئيسي – حملة العناية الشتوية",
-    slot: "Hero Banner",
-    summary: "صحتك واحتياجاتك اليومية في مكان واحد مع توصيل سريع داخل أحياء السويس.",
-    status: "draft",
-    updatedAt: "2026-12-27 14:20",
-    editor: "د. محمود عمران",
-  },
-  {
-    id: "sec-3",
-    name: "قسم اطلب بالتأمين والروشتة",
-    slot: "Quick Pharmacy Services",
-    summary: "رفع الروشتة الطبية أو إرسال بيانات بطاقة التأمين الطبي للمراجعة الصيدلانية.",
-    status: "published",
-    updatedAt: "2026-12-26 11:05",
-    editor: "أ. سارة نبيل",
-  },
-  {
-    id: "sec-4",
-    name: "المنتجات المميزة والأكثر طلباً",
-    slot: "Featured Products (12)",
-    summary: "اختيار وترتيب المنتجات المعروضة من الكتالوج المركزي في الصفحة الرئيسية.",
-    status: "published",
-    updatedAt: "2026-12-25 16:30",
-    editor: "أ. سارة نبيل",
-  },
-  {
-    id: "sec-5",
-    name: "شركاء التأمين الطبي وتعاقدات السويس",
-    slot: "Insurance Partners Strip",
-    summary: "أكسا، نيكست كير، ميتلايف، صحة وان، النصر للبترول، والأنابيب للبترول.",
-    status: "published",
-    updatedAt: "2026-12-24 12:00",
-    editor: "د. محمود عمران",
-  },
-];
-
-const INITIAL_PAGES: StaticPageItem[] = [
-  {
-    id: "pg-1",
-    title: "من نحن",
-    slug: "/about",
-    type: "static",
-    status: "published",
-    seoTitle: "عن صيدليات آل عمران — السويس",
-    seoDescription: "",
-    body: "تأسست صيدليات آل عمران في مدينة السويس لتقديم خدمات دوائية ورعاية صحية متكاملة عبر فروعنا والموقع الإلكتروني.",
-    updatedAt: "2026-12-22 14:00",
-  },
-  {
-    id: "pg-2",
-    title: "الأسئلة الشائعة – توصيل فروع السويس",
-    slug: "/faq",
-    type: "faq",
-    status: "published",
-    seoTitle: "الأسئلة الشائعة | صيدليات آل عمران",
-    seoDescription: "إجابات حول التوصيل داخل السويس، طلبات الروشتة، والتأمين الطبي.",
-    body: "التوصيل متاح حالياً داخل مدينة السويس (الأربعين، فيصل، السويس، بورتوفيق، الملاحة) بشحنة واحدة مكتملة.",
-    updatedAt: "2026-12-24 09:15",
-  },
-  {
-    id: "pg-3",
-    title: "تواصل معنا والفروع",
-    slug: "/contact",
-    type: "contact",
-    status: "published",
-    seoTitle: "تواصل مع صيدليات آل عمران السويس",
-    seoDescription: "أرقام التواصل وعناوين فروع صيدليات آل عمران في السويس.",
-    body: "الخط الساخن: 19011 • البريد: care@alomran-pharmacy.eg • شارع الجيش، السويس.",
-    updatedAt: "2026-12-21 11:30",
-  },
-  {
-    id: "pg-4",
-    title: "سياسة الاستبدال والاسترجاع للأدوية",
-    slug: "/returns",
-    type: "policy",
-    status: "scheduled",
-    seoTitle: "سياسة الاستبدال والاسترجاع | صيدليات آل عمران",
-    seoDescription: "ضوابط استبدال واسترجاع الأدوية ومستحضرات التجميل وفقاً لهيئة الدواء.",
-    body: "تخضع الأدوية المبردة وأدوية الوصفات الطبية لسياسة عدم الاسترجاع بعد خروجها من الصيدلية حفاظاً على سلامة التخزين.",
-    updatedAt: "2026-12-25 18:40",
-  },
-  {
-    id: "pg-5",
-    title: "الشروط والأحكام",
-    slug: "/terms",
-    type: "policy",
-    status: "published",
-    seoTitle: "الشروط والأحكام | صيدليات آل عمران",
-    seoDescription: "الشروط المنظمة لاستخدام متجر صيدليات آل عمران الإلكتروني.",
-    body: "باستخدامك للموقع توافق على مراجعة الصيدلي لجميع الطلبات المحتوية على أدوية بوصفة طبية.",
-    updatedAt: "2026-12-18 10:00",
-  },
-  {
-    id: "pg-6",
-    title: "سياسة الخصوصية",
-    slug: "/privacy",
-    type: "policy",
-    status: "published",
-    seoTitle: "سياسة الخصوصية وحماية البيانات الطبية",
-    seoDescription: "كيف نحمي بياناتك الشخصية وصور الروشتات والتأمين الطبي.",
-    body: "تُحفظ صور الروشتات وبطاقات التأمين لأغراض التحقق الصيدلاني فقط ولا تتم مشاركتها مع أي طرف ثالث غير مخوّل.",
-    updatedAt: "2026-12-18 10:00",
-  },
-];
-
-const INITIAL_MEDIA: MediaAssetItem[] = [
-  {
-    id: "med-1",
-    filename: "homepage_v1_hero.jpg",
-    url: "/images/cms-media-4.webp",
-    dimensions: "1440 × 804",
-    size: "194 KB",
-    alt: "صيدليات آل عمران — التصميم الداخلي",
-    usedIn: ["البانر الرئيسي (Hero)", "صفحة من نحن"],
-    uploadedAt: "2026-12-20",
-  },
-  {
-    id: "med-2",
-    filename: "homepage_v1_promo.jpg",
-    url: "/images/cms-media-3.webp",
-    dimensions: "1200 × 896",
-    size: "170 KB",
-    alt: "حملة فيتامينات الشتاء",
-    usedIn: ["البانر الترويجي الأوسط (OFF-2026-014)"],
-    uploadedAt: "2026-12-22",
-  },
-  {
-    id: "med-3",
-    filename: "rx_care_pharmacist.jpg",
-    url: "/images/cms-media-2.webp",
-    dimensions: "916 × 684",
-    size: "118 KB",
-    alt: "صيدلي يراجع الوصفة الطبية",
-    usedIn: ["قسم اطلب بالروشتة والتأمين"],
-    uploadedAt: "2026-12-24",
-  },
-  {
-    id: "med-4",
-    filename: "hero_pharmacy_editorial.jpg",
-    url: "/images/cms-media-1.webp",
-    dimensions: "916 × 684",
-    size: "82 KB",
-    alt: "مستحضرات العناية بالبشرة",
-    usedIn: [],
-    uploadedAt: "2026-12-26",
-  },
-];
 
 const CMS_VERSIONS = [
   {
@@ -343,61 +110,44 @@ const CMS_VERSIONS = [
 ];
 
 export function AdminContentManagementView() {
+  const searchParams = useSearchParams();
+  const router = useRouter();
   const locale = useLocale() as Locale;
   const isAr = locale === "ar";
   const { products, auditLog } = useAdmin();
 
-  const [activeTab, setActiveTab] = React.useState<CmsSubTab>("overview");
-  const [banners, setBanners] = React.useState<BannerItem[]>(INITIAL_BANNERS);
+  const [activeTab, setActiveTab] = React.useState<CmsSubTab>(() => {
+    const tab = searchParams.get("tab");
+    return tab === "homepage" || tab === "banners" || tab === "pages" || tab === "media" || tab === "publishing"
+      ? tab
+      : "overview";
+  });
+  const [banners] = useAdminState<BannerItem[]>("content.banners", INITIAL_BANNERS);
   const [sections, setSections] =
-    React.useState<HomepageSectionItem[]>(INITIAL_SECTIONS);
-  const [pages, setPages] = React.useState<StaticPageItem[]>(INITIAL_PAGES);
-  const [media, setMedia] = React.useState<MediaAssetItem[]>(INITIAL_MEDIA);
+    useAdminState<HomepageSectionItem[]>("content.sections", INITIAL_SECTIONS);
+  const [pages] = useAdminState<StaticPageItem[]>("content.pages", INITIAL_PAGES);
+  const [media] = useAdminState<MediaAssetItem[]>("content.media", INITIAL_MEDIA);
 
   // Featured products toggle state
-  const [featuredIds, setFeaturedIds] = React.useState<string[]>(
+  const [featuredIds, setFeaturedIds] = useAdminState<string[]>("content.featured", 
     products.slice(0, 4).map((p) => p.id)
   );
   const [homepageSubMode, setHomepageSubMode] = React.useState<
     "sections" | "featured"
   >("sections");
 
-  // Banners filters + Create/Edit/Preview modals
+  // Banner filters and preview
   const [bannerPosFilter, setBannerPosFilter] = React.useState("all");
   const [bannerStatusFilter, setBannerStatusFilter] = React.useState("all");
-  const [bannerDialogOpen, setBannerDialogOpen] = React.useState(false);
-  const [editingBanner, setEditingBanner] = React.useState<BannerItem | null>(
-    null
-  );
   const [previewBanner, setPreviewBanner] = React.useState<BannerItem | null>(
     null
   );
-  const [bTitle, setBTitle] = React.useState("");
-  const [bPos, setBPos] = React.useState("البانر الترويجي الأوسط");
-  const [bOffer, setBOffer] = React.useState("OFF-2026-014 (نشط)");
-
-  // Section Editor modal
-  const [editingSection, setEditingSection] =
-    React.useState<HomepageSectionItem | null>(null);
-  const [secSummary, setSecSummary] = React.useState("");
-
-  // Static Page + SEO Editor modal
-  const [editingPage, setEditingPage] = React.useState<StaticPageItem | null>(
-    null
-  );
-  const [pSeoTitle, setPSeoTitle] = React.useState("");
-  const [pSeoDesc, setPSeoDesc] = React.useState("");
-  const [pBody, setPBody] = React.useState("");
 
   // Media Library Grid/List + Details + Upload modal
   const [mediaView, setMediaView] = React.useState<"grid" | "list">("grid");
   const [mediaSearch, setMediaSearch] = React.useState("");
   const [selectedMedia, setSelectedMedia] =
     React.useState<MediaAssetItem | null>(null);
-  const [uploadOpen, setUploadOpen] = React.useState(false);
-  const [uploadName, setUploadName] = React.useState("winter_campaign_2027.webp");
-  const [uploadAlt, setUploadAlt] = React.useState("بانر حملة الشتاء الطبية");
-
   // Version diff dialog
   const [diffOpen, setDiffOpen] = React.useState(false);
 
@@ -455,29 +205,6 @@ export function AdminContentManagementView() {
     );
   }, [media, mediaSearch]);
 
-  const openCreateBanner = () => {
-    setEditingBanner(null);
-    setBTitle("");
-    setBPos("البانر الترويجي الأوسط");
-    setBOffer("OFF-2026-014 (نشط)");
-    setBannerDialogOpen(true);
-  };
-
-  const openEditBanner = (b: BannerItem) => {
-    setEditingBanner(b);
-    setBTitle(b.title);
-    setBPos(b.position);
-    setBOffer(b.linkedOffer);
-    setBannerDialogOpen(true);
-  };
-
-  const openEditPage = (pg: StaticPageItem) => {
-    setEditingPage(pg);
-    setPSeoTitle(pg.seoTitle);
-    setPSeoDesc(pg.seoDescription);
-    setPBody(pg.body);
-  };
-
   return (
     <div className="mx-auto flex max-w-350 flex-col gap-5">
       {/* Header matching new_cms.png 1:1 */}
@@ -506,7 +233,7 @@ export function AdminContentManagementView() {
             variant="default"
             size="sm"
             className="h-9 gap-1.5 px-4 font-semibold"
-            onClick={openCreateBanner}
+            onClick={() => router.push("/admin/content/banners/new")}
           >
             <Plus className="size-4" />
             <span>{isAr ? "إضافة بانر جديد" : "Add New Banner"}</span>
@@ -516,7 +243,7 @@ export function AdminContentManagementView() {
             variant="outline"
             size="sm"
             className="h-9 gap-1.5 bg-card px-4"
-            onClick={() => setUploadOpen(true)}
+            onClick={() => router.push("/admin/content/media/upload")}
           >
             <Upload className="size-4" />
             <span>{isAr ? "رفع وسائط" : "Upload Media"}</span>
@@ -805,7 +532,7 @@ export function AdminContentManagementView() {
                           date: "2026-12-25 18:40",
                           editor: "د. محمود عمران",
                           cta: "مراجعة",
-                          action: () => openEditPage(pages[3]),
+                          action: () => router.push(`/admin/content/pages/${pages[3].id}`),
                         },
                         {
                           title: "الأسئلة الشائعة – توصيل فروع السويس",
@@ -815,7 +542,7 @@ export function AdminContentManagementView() {
                           date: "2026-12-24 09:15",
                           editor: "أ. سارة نبيل",
                           cta: "تعديل",
-                          action: () => openEditPage(pages[1]),
+                          action: () => router.push(`/admin/content/pages/${pages[1].id}`),
                         },
                       ].map((row) => (
                         <TableRow key={row.title}>
@@ -1061,8 +788,7 @@ export function AdminContentManagementView() {
                             variant="outline"
                             className="gap-1"
                             onClick={() => {
-                              setEditingSection(s);
-                              setSecSummary(s.summary);
+                              router.push(`/admin/content/sections/${s.id}`);
                             }}
                           >
                             <Edit3 className="size-3.5" />
@@ -1248,7 +974,7 @@ export function AdminContentManagementView() {
                             variant="link"
                             size="xs"
                             className="h-auto p-0 font-semibold text-info"
-                            onClick={() => openEditBanner(b)}
+                            onClick={() => router.push(`/admin/content/banners/${b.id}/edit`)}
                           >
                             {isAr ? "تعديل" : "Edit"}
                           </Button>
@@ -1338,7 +1064,7 @@ export function AdminContentManagementView() {
                           type="button"
                           size="xs"
                           variant="outline"
-                          onClick={() => openEditPage(pg)}
+                          onClick={() => router.push(`/admin/content/pages/${pg.id}`)}
                         >
                           <Edit3 className="size-3.5" />
                           <span>{isAr ? "تحرير المحتوى والسيو" : "Edit & SEO"}</span>
@@ -1403,7 +1129,7 @@ export function AdminContentManagementView() {
                 type="button"
                 size="sm"
                 className="gap-1.5"
-                onClick={() => setUploadOpen(true)}
+                onClick={() => router.push("/admin/content/media/upload")}
               >
                 <Upload className="size-4" />
                 <span>{isAr ? "رفع ملفات جديدة" : "Upload Files"}</span>
@@ -1653,96 +1379,6 @@ export function AdminContentManagementView() {
         </Card>
       ) : null}
 
-      {/* Create / Edit Banner Dialog */}
-      <Dialog open={bannerDialogOpen} onOpenChange={setBannerDialogOpen}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle>
-              {editingBanner
-                ? isAr
-                  ? "تعديل البانر الترويجي"
-                  : "Edit Banner"
-                : isAr
-                  ? "إضافة بانر ترويجي جديد"
-                  : "Add New Promotional Banner"}
-            </DialogTitle>
-          </DialogHeader>
-          <div className="flex flex-col gap-3 py-2">
-            <div className="flex flex-col gap-1.5">
-              <Label>{isAr ? "عنوان البانر" : "Banner Title"}</Label>
-              <Input
-                value={bTitle}
-                onChange={(e) => setBTitle(e.target.value)}
-                placeholder="خصم 15% على فيتامينات الشتاء"
-              />
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <Label>{isAr ? "موضع العرض" : "Display Position"}</Label>
-              <Select value={bPos} onValueChange={setBPos}>
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="البانر الرئيسي (Hero)">
-                    البانر الرئيسي (Hero)
-                  </SelectItem>
-                  <SelectItem value="البانر الترويجي الأوسط">
-                    البانر الترويجي الأوسط
-                  </SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <Label>{isAr ? "العرض المرتبط" : "Linked Offer"}</Label>
-              <Input value={bOffer} onChange={(e) => setBOffer(e.target.value)} />
-            </div>
-          </div>
-          <DialogFooter>
-            <Button
-              variant="outline"
-              onClick={() => setBannerDialogOpen(false)}
-            >
-              {isAr ? "إلغاء" : "Cancel"}
-            </Button>
-            <Button
-              onClick={() => {
-                if (!bTitle.trim()) return;
-                if (editingBanner) {
-                  setBanners((prev) =>
-                    prev.map((x) =>
-                      x.id === editingBanner.id
-                        ? { ...x, title: bTitle.trim(), position: bPos, linkedOffer: bOffer }
-                        : x
-                    )
-                  );
-                  toast.success(isAr ? "تم تحديث البانر" : "Banner updated");
-                } else {
-                  setBanners((prev) => [
-                    {
-                      id: `bn-${Date.now()}`,
-                      title: bTitle.trim(),
-                      position: bPos,
-                      linkedOffer: bOffer,
-                      offerStatus: "active",
-                      period: "2027-01-01 → 2027-01-31",
-                      status: "published",
-                      imageUrl: "/images/cms-media-3.webp",
-                      ctaLabel: "تسوق الآن",
-                      ctaHref: "/offers",
-                    },
-                    ...prev,
-                  ]);
-                  toast.success(isAr ? "تمت إضافة البانر بنجاح" : "Banner added");
-                }
-                setBannerDialogOpen(false);
-              }}
-            >
-              {isAr ? "حفظ البانر" : "Save Banner"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
       {/* Banner Preview Dialog */}
       <Dialog
         open={Boolean(previewBanner)}
@@ -1779,142 +1415,6 @@ export function AdminContentManagementView() {
               <DialogFooter>
                 <Button onClick={() => setPreviewBanner(null)}>
                   {isAr ? "إغلاق المعاينة" : "Close"}
-                </Button>
-              </DialogFooter>
-            </>
-          ) : null}
-        </DialogContent>
-      </Dialog>
-
-      {/* Section Editor Dialog */}
-      <Dialog
-        open={Boolean(editingSection)}
-        onOpenChange={(open) => {
-          if (!open) setEditingSection(null);
-        }}
-      >
-        <DialogContent className="max-w-lg">
-          {editingSection ? (
-            <>
-              <DialogHeader>
-                <DialogTitle>{editingSection.name}</DialogTitle>
-              </DialogHeader>
-              <div className="flex flex-col gap-3 py-2">
-                <div className="flex flex-col gap-1.5">
-                  <Label>{isAr ? "المحتوى النصي للقسم" : "Section Copy"}</Label>
-                  <Textarea
-                    rows={4}
-                    value={secSummary}
-                    onChange={(e) => setSecSummary(e.target.value)}
-                  />
-                </div>
-              </div>
-              <DialogFooter>
-                <Button
-                  variant="outline"
-                  onClick={() => setEditingSection(null)}
-                >
-                  {isAr ? "إلغاء" : "Cancel"}
-                </Button>
-                <Button
-                  onClick={() => {
-                    setSections((prev) =>
-                      prev.map((x) =>
-                        x.id === editingSection.id
-                          ? { ...x, summary: secSummary, status: "published" }
-                          : x
-                      )
-                    );
-                    setEditingSection(null);
-                    toast.success(
-                      isAr ? "تم حفظ ونشر تعديلات القسم" : "Section saved"
-                    );
-                  }}
-                >
-                  {isAr ? "حفظ ونشر" : "Save & Publish"}
-                </Button>
-              </DialogFooter>
-            </>
-          ) : null}
-        </DialogContent>
-      </Dialog>
-
-      {/* Static Page & SEO Editor Dialog */}
-      <Dialog
-        open={Boolean(editingPage)}
-        onOpenChange={(open) => {
-          if (!open) setEditingPage(null);
-        }}
-      >
-        <DialogContent className="max-w-xl">
-          {editingPage ? (
-            <>
-              <DialogHeader>
-                <DialogTitle>
-                  {editingPage.title} ({editingPage.slug})
-                </DialogTitle>
-              </DialogHeader>
-              <div className="flex flex-col gap-3 py-2">
-                <div className="flex flex-col gap-1.5">
-                  <Label>{isAr ? "عنوان السيو (Meta Title)" : "Meta Title"}</Label>
-                  <Input
-                    value={pSeoTitle}
-                    onChange={(e) => setPSeoTitle(e.target.value)}
-                  />
-                </div>
-                <div className="flex flex-col gap-1.5">
-                  <Label>
-                    {isAr ? "الوصف التعريفي (Meta Description)" : "Meta Description"}
-                  </Label>
-                  <Textarea
-                    rows={2}
-                    value={pSeoDesc}
-                    onChange={(e) => setPSeoDesc(e.target.value)}
-                    placeholder={
-                      isAr
-                        ? "وصف تعريفي مختصر لمحركات البحث (140-160 حرفاً)..."
-                        : "Concise SEO meta description..."
-                    }
-                  />
-                </div>
-                <div className="flex flex-col gap-1.5">
-                  <Label>{isAr ? "محتوى الصفحة" : "Page Body"}</Label>
-                  <Textarea
-                    rows={4}
-                    value={pBody}
-                    onChange={(e) => setPBody(e.target.value)}
-                  />
-                </div>
-              </div>
-              <DialogFooter>
-                <Button variant="outline" onClick={() => setEditingPage(null)}>
-                  {isAr ? "إلغاء" : "Cancel"}
-                </Button>
-                <Button
-                  onClick={() => {
-                    setPages((prev) =>
-                      prev.map((x) =>
-                        x.id === editingPage.id
-                          ? {
-                              ...x,
-                              seoTitle: pSeoTitle,
-                              seoDescription: pSeoDesc,
-                              body: pBody,
-                              status: "published",
-                            }
-                          : x
-                      )
-                    );
-                    setEditingPage(null);
-                    toast.success(
-                      isAr
-                        ? "تم حفظ الصفحة وبيانات السيو بنجاح"
-                        : "Page & SEO metadata saved"
-                    );
-                  }}
-                >
-                  <CheckCircle2 className="size-4" />
-                  <span>{isAr ? "حفظ ونشر" : "Save & Publish"}</span>
                 </Button>
               </DialogFooter>
             </>
@@ -1975,62 +1475,6 @@ export function AdminContentManagementView() {
               </DialogFooter>
             </>
           ) : null}
-        </DialogContent>
-      </Dialog>
-
-      {/* Upload Media Dialog */}
-      <Dialog open={uploadOpen} onOpenChange={setUploadOpen}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle>{isAr ? "رفع وسائط جديدة" : "Upload Media"}</DialogTitle>
-          </DialogHeader>
-          <div className="flex flex-col gap-3 py-2">
-            <div className="flex flex-col gap-1.5">
-              <Label>{isAr ? "اسم الملف" : "Filename"}</Label>
-              <Input
-                dir="ltr"
-                value={uploadName}
-                onChange={(e) => setUploadName(e.target.value)}
-              />
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <Label>{isAr ? "النص البديل (Alt)" : "Alt Text"}</Label>
-              <Input
-                value={uploadAlt}
-                onChange={(e) => setUploadAlt(e.target.value)}
-              />
-            </div>
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setUploadOpen(false)}>
-              {isAr ? "إلغاء" : "Cancel"}
-            </Button>
-            <Button
-              onClick={() => {
-                if (!uploadName.trim()) return;
-                setMedia((prev) => [
-                  {
-                    id: `med-${Date.now()}`,
-                    filename: uploadName.trim(),
-                    url: "/images/cms-media-2.webp",
-                    dimensions: "1200 × 800",
-                    size: "142 KB",
-                    alt: uploadAlt.trim() || uploadName.trim(),
-                    usedIn: [],
-                    uploadedAt: "2026-12-29",
-                  },
-                  ...prev,
-                ]);
-                setUploadOpen(false);
-                setActiveTab("media");
-                toast.success(
-                  isAr ? "تمت إضافة الملف لمكتبة الوسائط" : "Media uploaded"
-                );
-              }}
-            >
-              {isAr ? "رفع وحفظ" : "Upload"}
-            </Button>
-          </DialogFooter>
         </DialogContent>
       </Dialog>
 

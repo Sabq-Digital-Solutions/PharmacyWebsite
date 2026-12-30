@@ -29,12 +29,21 @@ interface ChatMessage {
   actionLabel?: string;
 }
 
+/** The mobile bottom bar opens the assistant through this window event. */
+export const OPEN_ASSISTANT_EVENT = "open-assistant";
+
 export function PharmacyChatbot() {
   const locale = useLocale() as Locale;
   const isAr = locale === "ar";
   const idRef = React.useRef(1);
   const [open, setOpen] = React.useState(false);
   const [draft, setDraft] = React.useState("");
+
+  React.useEffect(() => {
+    const openChat = () => setOpen(true);
+    window.addEventListener(OPEN_ASSISTANT_EVENT, openChat);
+    return () => window.removeEventListener(OPEN_ASSISTANT_EVENT, openChat);
+  }, []);
   const [messages, setMessages] = React.useState<ChatMessage[]>([
     {
       id: "welcome",
@@ -138,7 +147,7 @@ export function PharmacyChatbot() {
         size="icon-lg"
         aria-label={isAr ? "مساعد آل عمران" : "Al-Omran Assistant"}
         onClick={() => setOpen((o) => !o)}
-        className="fixed bottom-20 inset-e-4 z-50 size-13 rounded-full shadow-(--shadow-elevated) lg:bottom-6 lg:inset-e-6"
+        className={`fixed bottom-20 inset-e-4 z-50 size-13 rounded-full shadow-(--shadow-elevated) lg:bottom-6 lg:inset-e-6 ${open ? "" : "max-lg:hidden"}`}
       >
         {open ? <X className="size-5" /> : <MessageCircle className="size-6" />}
       </Button>

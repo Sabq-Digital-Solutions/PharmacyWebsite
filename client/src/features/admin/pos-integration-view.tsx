@@ -24,6 +24,7 @@ import {
   Store,
   Upload,
 } from "lucide-react";
+import { useSearchParams } from "next/navigation";
 import { useLocale } from "next-intl";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -31,7 +32,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Switch } from "@/components/ui/switch";
+import {  } from "@/components/ui/switch";
 import {
   Select,
   SelectContent,
@@ -55,7 +56,9 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { AdminTabBar, type AdminTabOption } from "@/features/admin/admin-tab-bar";
-import { useAdmin } from "@/features/admin/admin-context";
+import { useAdmin, useAdminState } from "@/features/admin/admin-context";
+import { defaultPosEndpoint, type PosBranchConfig } from "@/features/admin/pos/pos-shared";
+import { Link } from "@/i18n/navigation";
 import type { AdminBranch } from "@/types/admin";
 import type { Locale } from "@/types/domain";
 
@@ -207,7 +210,10 @@ export function AdminPosIntegrationView() {
     resolvePosFailedRecord,
   } = useAdmin();
 
-  const [activeTab, setActiveTab] = React.useState<PosSubTab>("overview");
+  const searchParams = useSearchParams();
+  const [activeTab, setActiveTab] = React.useState<PosSubTab>(() =>
+    searchParams.get("tab") === "branches" ? "branches" : "overview",
+  );
 
   // 3-step Manual Import Wizard state (Figma 28:46483..28:46992)
   const [importStep, setImportStep] = React.useState<1 | 2 | 3>(1);
@@ -220,13 +226,13 @@ export function AdminPosIntegrationView() {
   const [salesTypeFilter, setSalesTypeFilter] = React.useState("all");
 
   // Reconciliation sign-off state
-  const [signedBranches, setSignedBranches] = React.useState<string[]>([
+  const [signedBranches, setSignedBranches] = useAdminState<string[]>("pos.signedBranches", [
     "BR-SUZ-01",
   ]);
 
   // POS Alerts state
   const [posAlerts, setPosAlerts] =
-    React.useState<PosAlertItem[]>(INITIAL_POS_ALERTS);
+    useAdminState<PosAlertItem[]>("pos.alerts", INITIAL_POS_ALERTS);
 
   // 7-Tab POS Branch Details Modal (Figma 28:44808..28:46285)
   const [detailBranch, setDetailBranch] = React.useState<AdminBranch | null>(
@@ -234,7 +240,10 @@ export function AdminPosIntegrationView() {
   );
   const [branchTab, setBranchTab] =
     React.useState<PosBranchDetailTab>("overview");
-  const [autoSyncEnabled, setAutoSyncEnabled] = React.useState(true);
+  const [posConfig] = useAdminState<Record<string, PosBranchConfig>>("pos.config", {});
+  const openBranchDetail = (branch: AdminBranch) => {
+    setDetailBranch(branch);
+  };
 
   const unresolvedCount = posFailedRecords.filter((r) => !r.resolved).length;
   const displayFailedBadge = unresolvedCount + 11;
@@ -876,7 +885,7 @@ export function AdminPosIntegrationView() {
                     variant="outline"
                     className="gap-1"
                     onClick={() => {
-                      setDetailBranch(b);
+                      openBranchDetail(b);
                       setBranchTab("overview");
                     }}
                   >
@@ -1629,42 +1638,17 @@ export function AdminPosIntegrationView() {
                   </div>
                 ) : null}
 
-                {branchTab === "connection" ? (
-                  <div className="flex flex-col gap-3">
-                    <div className="flex flex-col gap-1.5">
-                      <Label>{isAr ? "مزوّد POS الخارجي" : "POS Provider"}</Label>
-                      <Input defaultValue={detailBranch.posSystem} />
-                    </div>
-                    <div className="flex flex-col gap-1.5">
-                      <Label>
-                        {isAr ? "رابط Webhook / API" : "Webhook / API Endpoint"}
-                      </Label>
-                      <Input
-                        dir="ltr"
-                        defaultValue={`https://pos-sync.alomran-pharmacy.eg/v1/${detailBranch.code.toLowerCase()}`}
-                      />
-                    </div>
-                  </div>
-                ) : null}
-
-                {branchTab === "auto_sync" ? (
-                  <div className="flex items-center justify-between rounded-xl border border-border p-4">
-                    <div>
-                      <p className="font-bold text-primary">
-                        {isAr
-                          ? "تفعيل المزامنة التلقائية كل 15 دقيقة"
-                          : "Enable Auto-Sync every 15 min"}
-                      </p>
-                      <p className="text-muted-foreground">
-                        {isAr
-                          ? "استيراد المبيعات والمرتجعات تلقائيًا مع منع تكرار أرقام الفواتير"
-                          : "Automatically pull sales & returns with receipt deduplication"}
-                      </p>
-                    </div>
-                    <Switch
-                      checked={autoSyncEnabled}
-                      onCheckedChange={setAutoSyncEnabled}
-                    />
+                {branchTab === "connection" || branchTab === "auto_sync" ? (
+                  <div className="flex flex-col gap-2 rounded-xl border border-border p-4">
+                    <p className="font-bold text-primary">{detailBranch.posSystem}</p>
+                    <p dir="ltr" className="font-mono break-all text-muted-foreground">
+                      {posConfig[detailBranch.id]?.endpoint ?? defaultPosEndpoint(detailBranch.code)}
+                    </p>
+                    <p className="text-muted-foreground">
+                      {(posConfig[detailBranch.id]?.autoSync ?? true)
+                        ? isAr ? "المزامنة التلقائية مفعّلة" : "Auto-sync on"
+                        : isAr ? "المزامنة التلقائية متوقفة" : "Auto-sync off"}
+                    </p>
                   </div>
                 ) : null}
 
@@ -1733,17 +1717,10 @@ export function AdminPosIntegrationView() {
                 >
                   {isAr ? "إغلاق" : "Close"}
                 </Button>
-                <Button
-                  onClick={() => {
-                    setDetailBranch(null);
-                    toast.success(
-                      isAr
-                        ? "تم حفظ إعدادات تكامل الفرع"
-                        : "Branch POS config saved"
-                    );
-                  }}
-                >
-                  {isAr ? "حفظ الإعدادات" : "Save Settings"}
+                <Button asChild>
+                  <Link href={`/admin/pos/${detailBranch.id}/settings`}>
+                    {isAr ? "تعديل إعدادات الربط" : "Edit connection settings"}
+                  </Link>
                 </Button>
               </DialogFooter>
             </>

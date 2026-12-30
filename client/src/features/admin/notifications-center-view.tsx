@@ -8,7 +8,6 @@ import {
   CheckCheck,
   CheckCircle2,
   ClipboardCheck,
-  Eye,
   FileText,
   HardDrive,
   Info,
@@ -19,16 +18,17 @@ import {
   Shield,
   Sliders,
 } from "lucide-react";
+import { useSearchParams } from "next/navigation";
 import { useLocale } from "next-intl";
 import { toast } from "sonner";
-import { Link } from "@/i18n/navigation";
+import { Link, useRouter } from "@/i18n/navigation";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import {  } from "@/components/ui/input";
+import {  } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
-import { Textarea } from "@/components/ui/textarea";
+import {  } from "@/components/ui/textarea";
 import {
   Table,
   TableBody,
@@ -44,7 +44,14 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { useAdmin } from "@/features/admin/admin-context";
+import { useAdmin, useAdminState } from "@/features/admin/admin-context";
+import {
+  INITIAL_RULES,
+  INITIAL_TEMPLATES,
+  type NotifRule,
+  type NotifTemplate,
+} from "@/features/admin/notifications/notification-shared";
+import { canAccessModule, canAccessPath } from "@/lib/admin-access";
 import type { Locale } from "@/types/domain";
 
 type NotifSubTab =
@@ -72,25 +79,6 @@ interface OperationalNotif {
   actionRequired: boolean;
   ctaLabel: string;
   href: string;
-}
-
-interface NotifRule {
-  id: string;
-  name: string;
-  trigger: string;
-  roles: string;
-  channel: string;
-  priority: "urgent" | "high" | "normal";
-  enabled: boolean;
-}
-
-interface NotifTemplate {
-  id: string;
-  key: string;
-  title: string;
-  channel: string;
-  subject: string;
-  body: string;
 }
 
 const INITIAL_NOTIFS: OperationalNotif[] = [
@@ -186,81 +174,6 @@ const INITIAL_NOTIFS: OperationalNotif[] = [
   },
 ];
 
-const INITIAL_RULES: NotifRule[] = [
-  {
-    id: "r-1",
-    name: "تنبيه طلبات الوصفات الطبية (Rx)",
-    trigger: "عند تسجيل طلب يحتوي على دواء بوصفة طبية",
-    roles: "Pharmacist, Manager, Owner",
-    channel: "لوحة التحكم الداخلية",
-    priority: "urgent",
-    enabled: true,
-  },
-  {
-    id: "r-2",
-    name: "تنبيه مطالبات التأمين الجديدة",
-    trigger: "عند رفع بطاقة تأمين ومستندات جديدة",
-    roles: "Customer Service, Manager, Owner",
-    channel: "لوحة التحكم الداخلية",
-    priority: "high",
-    enabled: true,
-  },
-  {
-    id: "r-3",
-    name: "فشل مزامنة أنظمة نقاط البيع (POS)",
-    trigger: "عند انتهاء مهلة API أو وجود سجلات فاشلة",
-    roles: "Manager, Owner",
-    channel: "لوحة التحكم الداخلية",
-    priority: "urgent",
-    enabled: true,
-  },
-  {
-    id: "r-4",
-    name: "انخفاض المخزون تحت الحد الأدنى",
-    trigger: "عند وصول الكمية المتاحة لأقل من الحد الأدنى التشغيلي",
-    roles: "Inventory Staff, Manager",
-    channel: "لوحة التحكم الداخلية",
-    priority: "high",
-    enabled: true,
-  },
-  {
-    id: "r-5",
-    name: "تعارض العروض والكوبونات",
-    trigger: "عند تداخل فترتين ترويجيتين لنفس التصنيف",
-    roles: "Owner",
-    channel: "لوحة التحكم الداخلية",
-    priority: "normal",
-    enabled: true,
-  },
-];
-
-const INITIAL_TEMPLATES: NotifTemplate[] = [
-  {
-    id: "tpl-1",
-    key: "rx_review_alert",
-    title: "تنبيه مراجعة روشتة للصيدلي",
-    channel: "إشعار داخلي",
-    subject: "طلب روشتة جديد #{{order_number}}",
-    body: "يرجى مراجعة الوصفة الطبية المرفوعة للطلب #{{order_number}} في فرع {{branch_name}} قبل بدء التجهيز.",
-  },
-  {
-    id: "tpl-2",
-    key: "insurance_review_alert",
-    title: "تنبيه مراجعة مطالبة تأمين طبي",
-    channel: "إشعار داخلي",
-    subject: "مطالبة تأمين {{claim_ref}} — {{provider}}",
-    body: "وردت مطالبة تأمين جديدة لعميل {{customer_name}} ببطاقة رقم {{card_number}} وتتطلب المراجعة اليدوية.",
-  },
-  {
-    id: "tpl-3",
-    key: "pos_sync_failure",
-    title: "تنبيه تعثر مزامنة POS",
-    channel: "إشعار داخلي",
-    subject: "فشل مزامنة POS — {{branch_name}}",
-    body: "تعثر استيراد الدفعة {{batch_code}} بسبب {{error_reason}}. يرجى التحقق من سجل الأخطاء.",
-  },
-];
-
 const CHANNELS = [
   {
     id: "in_app",
@@ -299,33 +212,39 @@ const CHANNELS = [
   },
 ];
 
+const CONFIG_TABS: NotifSubTab[] = ["rules", "channels", "templates"];
+
 export function AdminNotificationsCenterView() {
   const locale = useLocale() as Locale;
   const isAr = locale === "ar";
-  const { markAllNotificationsRead } = useAdmin();
+  const { staff, markAllNotificationsRead } = useAdmin();
+  // Rules, channels and templates are system configuration, like the settings module.
+  const canConfigure = canAccessModule(staff.role, "settings");
 
-  const [activeTab, setActiveTab] = React.useState<NotifSubTab>("overview");
-  const [notifs, setNotifs] = React.useState<OperationalNotif[]>(INITIAL_NOTIFS);
+  const searchParams = useSearchParams();
+  const router = useRouter();
+  const [activeTab, setActiveTab] = React.useState<NotifSubTab>(() => {
+    const tab = searchParams.get("tab");
+    return canConfigure && (tab === "rules" || tab === "templates") ? tab : "overview";
+  });
+  const [notifs, setNotifs] = useAdminState<OperationalNotif[]>("notifications.list", () =>
+    INITIAL_NOTIFS.filter((n) => canAccessPath(staff.role, n.href))
+  );
+  const visibleCategories = new Set<string>(notifs.map((n) => n.category));
   const [categoryFilter, setCategoryFilter] = React.useState<string>("all");
-  const [rules, setRules] = React.useState<NotifRule[]>(INITIAL_RULES);
-  const [templates, setTemplates] =
-    React.useState<NotifTemplate[]>(INITIAL_TEMPLATES);
+  const [rules, setRules] = useAdminState<NotifRule[]>("notifications.rules", INITIAL_RULES);
+  const [templates] =
+    useAdminState<NotifTemplate[]>("notifications.templates", INITIAL_TEMPLATES);
 
   // Dialogs
   const [detailNotif, setDetailNotif] =
     React.useState<OperationalNotif | null>(null);
-  const [editingRule, setEditingRule] = React.useState<NotifRule | null>(null);
-  const [editingTpl, setEditingTpl] = React.useState<NotifTemplate | null>(
-    null
-  );
-  const [tplSubject, setTplSubject] = React.useState("");
-  const [tplBody, setTplBody] = React.useState("");
   const [configChannel, setConfigChannel] = React.useState<string | null>(null);
 
   // Personal Preferences
-  const [prefSound, setPrefSound] = React.useState(true);
-  const [prefUrgentOnly, setPrefUrgentOnly] = React.useState(false);
-  const [prefDigest, setPrefDigest] = React.useState(true);
+  const [prefSound, setPrefSound] = useAdminState("notifications.sound", true);
+  const [prefUrgentOnly, setPrefUrgentOnly] = useAdminState("notifications.urgentOnly", false);
+  const [prefDigest, setPrefDigest] = useAdminState("notifications.digest", true);
 
   const unreadCount = notifs.filter((n) => !n.read).length;
   const actionCount = notifs.filter((n) => n.actionRequired).length;
@@ -361,7 +280,7 @@ export function AdminNotificationsCenterView() {
     return Bell;
   };
 
-  const pillTabs: { id: NotifSubTab; label: string }[] = [
+  const allTabs: { id: NotifSubTab; label: string }[] = [
     { id: "overview", label: isAr ? "نظرة عامة" : "Overview" },
     { id: "all", label: isAr ? `جميع الإشعارات (${notifs.length + 8})` : `All (${notifs.length + 8})` },
     { id: "unread", label: isAr ? `غير مقروءة (${unreadCount})` : `Unread (${unreadCount})` },
@@ -372,6 +291,9 @@ export function AdminNotificationsCenterView() {
     { id: "preferences", label: isAr ? "التفضيلات الشخصية" : "Preferences" },
     { id: "history", label: isAr ? "السجل والتوصيل" : "Delivery Log" },
   ];
+  const pillTabs = allTabs.filter(
+    (tab) => canConfigure || !CONFIG_TABS.includes(tab.id)
+  );
 
   const renderNotifCard = (n: OperationalNotif) => {
     const Icon = categoryIcon(n.category);
@@ -470,16 +392,18 @@ export function AdminNotificationsCenterView() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
-          <Button
-            type="button"
-            variant="default"
-            size="sm"
-            className="h-9 gap-1.5 px-4 font-semibold"
-            onClick={() => setActiveTab("rules")}
-          >
-            <Sliders className="size-4" />
-            <span>{isAr ? "إدارة القواعد" : "Manage Rules"}</span>
-          </Button>
+          {canConfigure ? (
+            <Button
+              type="button"
+              variant="default"
+              size="sm"
+              className="h-9 gap-1.5 px-4 font-semibold"
+              onClick={() => setActiveTab("rules")}
+            >
+              <Sliders className="size-4" />
+              <span>{isAr ? "إدارة القواعد" : "Manage Rules"}</span>
+            </Button>
+          ) : null}
           <Button
             type="button"
             variant="outline"
@@ -534,15 +458,17 @@ export function AdminNotificationsCenterView() {
               : "Marking an alert read does not resolve the underlying task; open the source module to act."}
           </p>
         </div>
-        <Button
-          type="button"
-          variant="link"
-          size="xs"
-          className="shrink-0 font-semibold text-info"
-          onClick={() => setActiveTab("channels")}
-        >
-          {isAr ? "حالة القنوات الخارجية" : "External Channels Status"}
-        </Button>
+        {canConfigure ? (
+          <Button
+            type="button"
+            variant="link"
+            size="xs"
+            className="shrink-0 font-semibold text-info"
+            onClick={() => setActiveTab("channels")}
+          >
+            {isAr ? "حالة القنوات الخارجية" : "External Channels Status"}
+          </Button>
+        ) : null}
       </div>
 
       {/* TAB 1: OVERVIEW (1:1 with new_notifications.png) */}
@@ -670,26 +596,28 @@ export function AdminNotificationsCenterView() {
                     { id: "inventory", label: isAr ? "المخزون والتحويلات" : "Inventory & Transfers", count: 3 },
                     { id: "pos", label: isAr ? "تكامل نقاط البيع POS" : "POS Integration", count: 2 },
                     { id: "content_security", label: isAr ? "المحتوى والعروض والأمان" : "CMS, Offers & Security", count: 3 },
-                  ].map((cat) => (
-                    <Button
-                      key={cat.id}
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => {
-                        setCategoryFilter(cat.id);
-                        setActiveTab("all");
-                      }}
-                      className="h-auto justify-between rounded-lg border border-border/60 px-3 py-2 text-xs hover:bg-secondary/60"
-                    >
-                      <span className="font-medium text-primary">
-                        {cat.label}
-                      </span>
-                      <span className="font-mono font-bold text-primary">
-                        {cat.count}
-                      </span>
-                    </Button>
-                  ))}
+                  ]
+                    .filter((cat) => visibleCategories.has(cat.id))
+                    .map((cat) => (
+                      <Button
+                        key={cat.id}
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => {
+                          setCategoryFilter(cat.id);
+                          setActiveTab("all");
+                        }}
+                        className="h-auto justify-between rounded-lg border border-border/60 px-3 py-2 text-xs hover:bg-secondary/60"
+                      >
+                        <span className="font-medium text-primary">
+                          {cat.label}
+                        </span>
+                        <span className="font-mono font-bold text-primary">
+                          {cat.count}
+                        </span>
+                      </Button>
+                    ))}
                 </div>
               </Card>
 
@@ -698,15 +626,17 @@ export function AdminNotificationsCenterView() {
                   <h2 className="text-sm font-bold text-primary">
                     {isAr ? "حالة قنوات التوصيل" : "Delivery Channels"}
                   </h2>
-                  <Button
-                    type="button"
-                    variant="link"
-                    size="xs"
-                    className="h-auto p-0 text-info"
-                    onClick={() => setActiveTab("channels")}
-                  >
-                    {isAr ? "إدارة القنوات" : "Manage"}
-                  </Button>
+                  {canConfigure ? (
+                    <Button
+                      type="button"
+                      variant="link"
+                      size="xs"
+                      className="h-auto p-0 text-info"
+                      onClick={() => setActiveTab("channels")}
+                    >
+                      {isAr ? "إدارة القنوات" : "Manage"}
+                    </Button>
+                  ) : null}
                 </div>
                 <div className="flex flex-col gap-2 text-xs">
                   <div className="flex items-center justify-between rounded-xl border border-border bg-background px-3 py-2.5">
@@ -745,17 +675,19 @@ export function AdminNotificationsCenterView() {
               { id: "inventory", label: isAr ? "المخزون" : "Inventory" },
               { id: "pos", label: isAr ? "POS" : "POS" },
               { id: "content_security", label: isAr ? "العروض والأمان" : "Offers & Security" },
-            ].map((c) => (
-              <Button
-                key={c.id}
-                type="button"
-                size="xs"
-                variant={categoryFilter === c.id ? "default" : "outline"}
-                onClick={() => setCategoryFilter(c.id)}
-              >
-                {c.label}
-              </Button>
-            ))}
+            ]
+              .filter((c) => c.id === "all" || visibleCategories.has(c.id))
+              .map((c) => (
+                <Button
+                  key={c.id}
+                  type="button"
+                  size="xs"
+                  variant={categoryFilter === c.id ? "default" : "outline"}
+                  onClick={() => setCategoryFilter(c.id)}
+                >
+                  {c.label}
+                </Button>
+              ))}
           </div>
 
           <Card className="gap-3 rounded-xl border border-border bg-card p-5">
@@ -852,7 +784,7 @@ export function AdminNotificationsCenterView() {
                         type="button"
                         size="xs"
                         variant="outline"
-                        onClick={() => setEditingRule(r)}
+                        onClick={() => router.push(`/admin/notifications/rules/${r.id}`)}
                       >
                         {isAr ? "تعديل" : "Edit"}
                       </Button>
@@ -936,11 +868,7 @@ export function AdminNotificationsCenterView() {
                 size="xs"
                 variant="outline"
                 className="w-fit gap-1"
-                onClick={() => {
-                  setEditingTpl(tpl);
-                  setTplSubject(tpl.subject);
-                  setTplBody(tpl.body);
-                }}
+                onClick={() => router.push(`/admin/notifications/templates/${tpl.id}`)}
               >
                 <FileText className="size-3.5" />
                 <span>{isAr ? "تحرير ومعاينة القالب" : "Edit & Preview"}</span>
@@ -1099,118 +1027,6 @@ export function AdminNotificationsCenterView() {
                 </Button>
                 <Button asChild onClick={() => setDetailNotif(null)}>
                   <Link href={detailNotif.href}>{detailNotif.ctaLabel}</Link>
-                </Button>
-              </DialogFooter>
-            </>
-          ) : null}
-        </DialogContent>
-      </Dialog>
-
-      {/* Rule Editor Modal */}
-      <Dialog
-        open={Boolean(editingRule)}
-        onOpenChange={(open) => {
-          if (!open) setEditingRule(null);
-        }}
-      >
-        <DialogContent className="max-w-md">
-          {editingRule ? (
-            <>
-              <DialogHeader>
-                <DialogTitle>{editingRule.name}</DialogTitle>
-              </DialogHeader>
-              <div className="flex flex-col gap-3 py-2 text-xs">
-                <div className="flex flex-col gap-1.5">
-                  <Label>{isAr ? "شرط التفعيل" : "Trigger"}</Label>
-                  <Input defaultValue={editingRule.trigger} />
-                </div>
-                <div className="flex flex-col gap-1.5">
-                  <Label>{isAr ? "الأدوار المستلمة" : "Target Roles"}</Label>
-                  <Input dir="ltr" defaultValue={editingRule.roles} />
-                </div>
-              </div>
-              <DialogFooter>
-                <Button variant="outline" onClick={() => setEditingRule(null)}>
-                  {isAr ? "إلغاء" : "Cancel"}
-                </Button>
-                <Button
-                  onClick={() => {
-                    setEditingRule(null);
-                    toast.success(
-                      isAr ? "تم حفظ تعديلات القاعدة" : "Rule saved"
-                    );
-                  }}
-                >
-                  {isAr ? "حفظ القاعدة" : "Save"}
-                </Button>
-              </DialogFooter>
-            </>
-          ) : null}
-        </DialogContent>
-      </Dialog>
-
-      {/* Template Editor & Preview Modal */}
-      <Dialog
-        open={Boolean(editingTpl)}
-        onOpenChange={(open) => {
-          if (!open) setEditingTpl(null);
-        }}
-      >
-        <DialogContent className="max-w-lg">
-          {editingTpl ? (
-            <>
-              <DialogHeader>
-                <DialogTitle>{editingTpl.title}</DialogTitle>
-              </DialogHeader>
-              <div className="flex flex-col gap-3 py-2 text-xs">
-                <div className="flex flex-col gap-1.5">
-                  <Label>{isAr ? "العنوان" : "Subject"}</Label>
-                  <Input
-                    value={tplSubject}
-                    onChange={(e) => setTplSubject(e.target.value)}
-                  />
-                </div>
-                <div className="flex flex-col gap-1.5">
-                  <Label>{isAr ? "نص القالب" : "Body"}</Label>
-                  <Textarea
-                    rows={3}
-                    value={tplBody}
-                    onChange={(e) => setTplBody(e.target.value)}
-                  />
-                </div>
-                <div className="rounded-xl border border-info-border bg-info-soft p-3">
-                  <div className="mb-1 flex items-center gap-1.5 font-bold text-primary">
-                    <Eye className="size-3.5 text-info" />
-                    <span>{isAr ? "معاينة حية" : "Live Preview"}</span>
-                  </div>
-                  <p className="font-semibold text-primary">
-                    {tplSubject.replace("{{order_number}}", "ORD-2026-4189")}
-                  </p>
-                  <p className="mt-0.5 text-muted-foreground">
-                    {tplBody
-                      .replace("{{order_number}}", "ORD-2026-4189")
-                      .replace("{{branch_name}}", "فرع شارع الجيش")}
-                  </p>
-                </div>
-              </div>
-              <DialogFooter>
-                <Button variant="outline" onClick={() => setEditingTpl(null)}>
-                  {isAr ? "إلغاء" : "Cancel"}
-                </Button>
-                <Button
-                  onClick={() => {
-                    setTemplates((prev) =>
-                      prev.map((x) =>
-                        x.id === editingTpl.id
-                          ? { ...x, subject: tplSubject, body: tplBody }
-                          : x
-                      )
-                    );
-                    setEditingTpl(null);
-                    toast.success(isAr ? "تم تحديث القالب" : "Template saved");
-                  }}
-                >
-                  {isAr ? "حفظ القالب" : "Save"}
                 </Button>
               </DialogFooter>
             </>

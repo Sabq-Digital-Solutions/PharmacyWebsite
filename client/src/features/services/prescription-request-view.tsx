@@ -13,15 +13,8 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { PageBreadcrumb } from "@/components/shared/page-breadcrumb";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { SEED_SUEZ_DISTRICTS } from "@/data/seed";
 import { isAcceptedUpload, prescriptionRequestSchema } from "@/lib/validators";
+import { useStorefront } from "@/components/shared/storefront-context";
 import type { Locale } from "@/types/domain";
 
 export function PrescriptionRequestView() {
@@ -33,10 +26,10 @@ export function PrescriptionRequestView() {
   const [phone, setPhone] = React.useState("");
   const [email, setEmail] = React.useState("");
   const [notes, setNotes] = React.useState("");
-  const [district, setDistrict] = React.useState("");
   const [fileName, setFileName] = React.useState("");
   const [error, setError] = React.useState("");
   const [submittedRef, setSubmittedRef] = React.useState("");
+  const { addServiceRequest } = useStorefront();
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -44,7 +37,6 @@ export function PrescriptionRequestView() {
     const parsed = prescriptionRequestSchema.safeParse({
       fullName,
       phone,
-      district,
       notes,
       fileName,
     });
@@ -52,13 +44,21 @@ export function PrescriptionRequestView() {
     if (!parsed.success || !isEmailValid) {
       setError(
         isAr
-          ? "يرجى إدخال الاسم بالكامل، ورقم موبايل مصري صحيح، والحي، وبريد صحيح (إن وُجد)، ورفع صورة الروشتة الطبية."
-          : "Please enter full name, valid Egyptian mobile number, district, a valid email if any, and upload the prescription photo."
+          ? "يرجى إدخال الاسم بالكامل، ورقم موبايل مصري صحيح، وبريد صحيح (إن وُجد)، ورفع صورة الروشتة الطبية."
+          : "Please enter full name, valid Egyptian mobile number, a valid email if any, and upload the prescription photo."
       );
       return;
     }
     const ref = `RX-2026-${String(Date.now()).slice(-4)}`;
     setSubmittedRef(ref);
+    addServiceRequest({
+      type: "prescription",
+      reference: ref,
+      detail: {
+        ar: `الروشتة قيد مراجعة الصيدلي، وهنتواصل معك على ${phone.trim()}.`,
+        en: `A pharmacist is reviewing it and will call ${phone.trim()}.`,
+      },
+    });
     toast.success(
       isAr ? "تم إرسال طلب الروشتة بنجاح" : "Prescription request submitted"
     );
@@ -113,7 +113,7 @@ export function PrescriptionRequestView() {
 
       {/* Top Full-Width Header Card matching Figma 1:30249 */}
       <Card className="mb-6 gap-1.5 rounded-xl border border-border bg-card p-6 sm:p-8">
-        <h1 className="text-2xl leading-8 font-bold text-primary lg:text-[32px] lg:leading-10">
+        <h1 className="max-lg:sr-only text-2xl leading-8 font-bold text-primary lg:text-[32px] lg:leading-10">
           {isAr ? "اطلب بالروشتة الطبية" : "Order by Medical Prescription"}
         </h1>
         <p className="text-sm leading-6 text-muted-foreground">
@@ -171,25 +171,6 @@ export function PrescriptionRequestView() {
                   placeholder="name@domain.com"
                 />
               </div>
-            </div>
-
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="rx-district">
-                {isAr ? "الحي داخل السويس" : "District in Suez"}{" "}
-                <span className="text-destructive">*</span>
-              </Label>
-              <Select value={district} onValueChange={setDistrict}>
-                <SelectTrigger id="rx-district" className="w-full">
-                  <SelectValue placeholder={isAr ? "اختر الحي..." : "Select district..."} />
-                </SelectTrigger>
-                <SelectContent>
-                  {SEED_SUEZ_DISTRICTS.map((d) => (
-                    <SelectItem key={d.en} value={d.ar}>
-                      {d[locale]}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
             </div>
 
             {/* Dashed Upload Dropzone matching Figma */}

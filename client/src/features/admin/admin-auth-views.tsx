@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Image from "next/image";
-import { signIn } from "next-auth/react";
+import { signIn, useSession } from "next-auth/react";
 import {
   ArrowLeft,
   ArrowRight,
@@ -20,7 +20,7 @@ import {
   ShieldCheck,
   SlidersHorizontal,
 } from "lucide-react";
-import { useLocale } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { Link, useRouter } from "@/i18n/navigation";
 import { Badge } from "@/components/ui/badge";
@@ -151,10 +151,13 @@ function AdminAuthSplitShell({
 /**
  * 1. Admin Login — 1:1 with Figma 42:70196
  */
-export function AdminLoginView() {
+export function AdminLoginView({ returnPath }: { returnPath: string | null }) {
   const locale = useLocale() as Locale;
   const isAr = locale === "ar";
+  const ta = useTranslations("adminAccess");
   const router = useRouter();
+  const { data: session, update } = useSession();
+  const needsStaffAccount = session?.user.role === "customer";
 
   const [email, setEmail] = React.useState("");
   const [password, setPassword] = React.useState("");
@@ -179,6 +182,7 @@ export function AdminLoginView() {
       const res = await signIn("credentials", {
         email: email.trim(),
         password,
+        portal: "staff",
         redirect: false,
       });
       if (res?.error) {
@@ -189,10 +193,11 @@ export function AdminLoginView() {
         );
         return;
       }
+      await update();
       toast.success(
         isAr ? "تم تسجيل الدخول إلى لوحة التحكم بنجاح" : "Signed in to dashboard"
       );
-      router.push("/admin");
+      router.push(returnPath ?? "/admin");
       router.refresh();
     } finally {
       setSubmitting(false);
@@ -231,6 +236,12 @@ export function AdminLoginView() {
             : "Sign in to access branch management and daily operations."}
         </p>
       </div>
+
+      {needsStaffAccount ? (
+        <p className="rounded-xl border border-destructive-border bg-destructive-soft px-3.5 py-2.5 text-xs font-medium text-destructive">
+          {ta("staffRequired")}
+        </p>
+      ) : null}
 
       <form onSubmit={handleSubmit} className="flex flex-col gap-4">
         <div className="flex flex-col gap-1.5">
@@ -371,6 +382,10 @@ export function AdminForgotPasswordView() {
       <form
         onSubmit={(e) => {
           e.preventDefault();
+          if (identifier.trim().length < 3) {
+            toast.error(isAr ? "اكتب البريد أو معرف الموظف" : "Enter your staff email or ID");
+            return;
+          }
           toast.success(
             isAr
               ? "تم إرسال تعليمات الاستعادة — انتقل للتحقق"

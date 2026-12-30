@@ -26,8 +26,8 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import {  } from "@/components/ui/input";
+import {  } from "@/components/ui/label";
 import { Progress } from "@/components/ui/progress";
 import {
   Select,
@@ -45,11 +45,6 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import {
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
 } from "@/components/ui/dialog";
 import {
   ChartContainer,
@@ -59,6 +54,7 @@ import {
 } from "@/components/ui/chart";
 import { AdminTabBar, type AdminTabOption } from "@/features/admin/admin-tab-bar";
 import { REPORTS_30D_TREND } from "@/data/admin-seed";
+import { Link } from "@/i18n/navigation";
 import { useAdmin } from "@/features/admin/admin-context";
 import type { Locale } from "@/types/domain";
 
@@ -97,11 +93,6 @@ export function AdminReportsAnalyticsView() {
   const [branchFilter, setBranchFilter] = React.useState("all");
   const [sourceFilter, setSourceFilter] = React.useState("all");
   const [categoryFilter, setCategoryFilter] = React.useState("all");
-
-  // Custom Report Builder modal
-  const [customOpen, setCustomOpen] = React.useState(false);
-  const [customTitle, setCustomTitle] = React.useState("");
-  const [customScope, setCustomScope] = React.useState("sales");
 
   const retailBranches = branches.filter((b) => b.type === "branch");
 
@@ -198,15 +189,11 @@ export function AdminReportsAnalyticsView() {
             <RefreshCw className="size-4" />
             <span>{isAr ? "تحديث البيانات" : "Refresh"}</span>
           </Button>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className="h-9 gap-1.5 bg-card px-4"
-            onClick={() => setCustomOpen(true)}
-          >
-            <SlidersHorizontal className="size-4" />
-            <span>{isAr ? "تقرير مخصص" : "Custom Report"}</span>
+          <Button asChild variant="outline" size="sm" className="h-9 gap-1.5 bg-card px-4">
+            <Link href="/admin/reports/builder">
+              <SlidersHorizontal className="size-4" />
+              <span>{isAr ? "تقرير مخصص" : "Custom Report"}</span>
+            </Link>
           </Button>
         </div>
       </div>
@@ -1436,66 +1423,6 @@ export function AdminReportsAnalyticsView() {
           </Card>
         </div>
       ) : null}
-
-      {/* Custom Report Builder Dialog */}
-      <Dialog open={customOpen} onOpenChange={setCustomOpen}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle>
-              {isAr ? "إنشاء تقرير مخصص" : "Create Custom Report"}
-            </DialogTitle>
-          </DialogHeader>
-          <div className="flex flex-col gap-3 py-2">
-            <div className="flex flex-col gap-1.5">
-              <Label>{isAr ? "عنوان التقرير" : "Report Title"}</Label>
-              <Input
-                value={customTitle}
-                onChange={(e) => setCustomTitle(e.target.value)}
-                placeholder={
-                  isAr ? "تقرير مبيعات فروع السويس الأسبوعي" : "Weekly Suez Sales"
-                }
-              />
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <Label>{isAr ? "نطاق البيانات" : "Data Scope"}</Label>
-              <Select value={customScope} onValueChange={setCustomScope}>
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="sales">
-                    {isAr ? "المبيعات (الموقع + POS)" : "Sales (Web + POS)"}
-                  </SelectItem>
-                  <SelectItem value="inventory">
-                    {isAr ? "المخزون والنواقص" : "Inventory & Shortages"}
-                  </SelectItem>
-                  <SelectItem value="orders">
-                    {isAr ? "الطلبات والتجهيز" : "Orders & Fulfillment"}
-                  </SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setCustomOpen(false)}>
-              {isAr ? "إلغاء" : "Cancel"}
-            </Button>
-            <Button
-              onClick={() => {
-                setCustomOpen(false);
-                setCustomTitle("");
-                toast.success(
-                  isAr
-                    ? "تم إنشاء وتصدير التقرير المخصص بنجاح"
-                    : "Custom report generated"
-                );
-              }}
-            >
-              {isAr ? "إنشاء وتصدير" : "Generate"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
     </div>
   );
 }

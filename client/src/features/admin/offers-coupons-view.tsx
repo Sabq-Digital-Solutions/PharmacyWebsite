@@ -14,7 +14,6 @@ import {
   Hourglass,
   Info,
   LayoutGrid,
-  Percent,
   Plus,
   Search,
   ShieldAlert,
@@ -27,6 +26,7 @@ import {
   Wallet,
 } from "lucide-react";
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts";
+import { useSearchParams } from "next/navigation";
 import { useLocale } from "next-intl";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -52,21 +52,18 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import {
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import {
   ChartContainer,
   ChartTooltip,
   ChartTooltipContent,
   type ChartConfig,
 } from "@/components/ui/chart";
 import { AdminTabBar, type AdminTabOption } from "@/features/admin/admin-tab-bar";
-import { useAdmin } from "@/features/admin/admin-context";
+import { useAdmin, useAdminState } from "@/features/admin/admin-context";
+import { Link, useRouter } from "@/i18n/navigation";
+import { DetailFooter, DetailHeader, DetailPage, DetailTitle } from "@/features/admin/forms/detail-page";
+import { RecordNotFound } from "@/features/admin/forms/form-page";
 import type { Locale } from "@/types/domain";
+import { INITIAL_OFFERS, type PromoOfferRecord } from "@/features/admin/offers/offer-shared";
 
 type OffersSubTab =
   | "overview"
@@ -88,112 +85,6 @@ type OfferDetailTab =
   | "usage"
   | "performance"
   | "activity";
-
-interface PromoOfferRecord {
-  id: string;
-  code: string;
-  title: string;
-  discountLabel: string;
-  channel: "web_only" | "web_and_pos";
-  channelLabel: string;
-  usageCount: number;
-  usageLimit: number | null;
-  status: "active" | "expiring" | "scheduled" | "pending_approval" | "expired";
-  statusLabel: string;
-  validRange: string;
-  category: string;
-  minOrder: number;
-  discountedTotal: number;
-  ordersValue: number;
-}
-
-const INITIAL_OFFERS: PromoOfferRecord[] = [
-  {
-    id: "off-1",
-    code: "OFF-2026-014",
-    title: "خصم العناية بالبشرة الشتوي",
-    discountLabel: "15% (حد 200 EGP)",
-    channel: "web_and_pos",
-    channelLabel: "الموقع + POS الجيش",
-    usageCount: 418,
-    usageLimit: 1000,
-    status: "active",
-    statusLabel: "نشط",
-    validRange: "2026-12-15 → 2027-01-15",
-    category: "العناية بالبشرة",
-    minOrder: 250,
-    discountedTotal: 19840,
-    ordersValue: 164200,
-  },
-  {
-    id: "off-2",
-    code: "WELCOME100",
-    title: "كوبون أول طلب للعملاء الجدد",
-    discountLabel: "100 EGP ثابت",
-    channel: "web_only",
-    channelLabel: "الموقع فقط",
-    usageCount: 284,
-    usageLimit: 500,
-    status: "active",
-    statusLabel: "نشط",
-    validRange: "2026-11-01 → 2027-03-31",
-    category: "كل المنتجات غير Rx",
-    minOrder: 400,
-    discountedTotal: 14200,
-    ordersValue: 118500,
-  },
-  {
-    id: "off-3",
-    code: "OFF-2026-019",
-    title: "شحن مجاني لطلبات السويس",
-    discountLabel: "توصيل مجاني (> 450 EGP)",
-    channel: "web_only",
-    channelLabel: "الموقع فقط",
-    usageCount: 612,
-    usageLimit: null,
-    status: "expiring",
-    statusLabel: "ينتهي خلال 4 أيام",
-    validRange: "2026-12-01 → 2026-12-31",
-    category: "كل الطلبات (السويس)",
-    minOrder: 450,
-    discountedTotal: 9180,
-    ordersValue: 96400,
-  },
-  {
-    id: "off-4",
-    code: "OFF-2026-022",
-    title: "باقة الفيتامينات والمكملات 2+1",
-    discountLabel: "اشترِ 2 واحصل على 1",
-    channel: "web_and_pos",
-    channelLabel: "الموقع + POS الجيش",
-    usageCount: 0,
-    usageLimit: 300,
-    status: "scheduled",
-    statusLabel: "مجدول (01 يناير)",
-    validRange: "2027-01-01 → 2027-01-31",
-    category: "الفيتامينات والمكملات",
-    minOrder: 0,
-    discountedTotal: 0,
-    ordersValue: 0,
-  },
-  {
-    id: "off-5",
-    code: "OFF-2026-025",
-    title: "حملة مستلزمات الأطفال الشهرية",
-    discountLabel: "20% (حد 300 EGP)",
-    channel: "web_only",
-    channelLabel: "الموقع فقط",
-    usageCount: 0,
-    usageLimit: 400,
-    status: "pending_approval",
-    statusLabel: "بانتظار الاعتماد",
-    validRange: "2027-01-05 → 2027-02-05",
-    category: "الأم والطفل",
-    minOrder: 300,
-    discountedTotal: 0,
-    ordersValue: 0,
-  },
-];
 
 const REDEMPTION_LOGS = [
   {
@@ -297,40 +188,28 @@ const PERF_CHART_CONFIG = {
   discountedTotal: { label: "الخصم الممنوح (ج.م)", color: "var(--brand-orange)" },
 } satisfies ChartConfig;
 
-export function AdminOffersCouponsView() {
+export function AdminOffersCouponsView({ offerId }: { offerId?: string } = {}) {
+  const router = useRouter();
+  const searchParams = useSearchParams();
   const locale = useLocale() as Locale;
   const isAr = locale === "ar";
-  const { offersCoupons, addOfferCoupon, toggleOfferStatus, auditLog } =
+  const { offersCoupons, toggleOfferStatus, auditLog } =
     useAdmin();
 
-  const [activeTab, setActiveTab] = React.useState<OffersSubTab>("overview");
-  const [offers, setOffers] = React.useState<PromoOfferRecord[]>(INITIAL_OFFERS);
+  const [activeTab, setActiveTab] = React.useState<OffersSubTab>(() => {
+    const tab = searchParams.get("tab");
+    return tab === "coupons" || tab === "directory" ? tab : "overview";
+  });
+  const [offers, setOffers] = useAdminState<PromoOfferRecord[]>("offers.list", INITIAL_OFFERS);
   const [search, setSearch] = React.useState("");
   const [statusFilter, setStatusFilter] = React.useState("all");
   const [channelFilter, setChannelFilter] = React.useState("all");
   const [usageSearch, setUsageSearch] = React.useState("");
 
   // 7-Tab Offer Details Modal (Figma 42:54762..42:56083)
-  const [selectedOffer, setSelectedOffer] =
-    React.useState<PromoOfferRecord | null>(null);
+  const selectedOffer = offerId ? (offers.find((item) => item.id === offerId) ?? null) : null;
+  const setSelectedOffer = (next: PromoOfferRecord | null) => router.push(next ? `/admin/offers/${next.id}` : "/admin/offers?tab=directory");
   const [detailTab, setDetailTab] = React.useState<OfferDetailTab>("overview");
-
-  // Create Offer Dialog (Figma 42:54433)
-  const [createOpen, setCreateOpen] = React.useState(false);
-  const [oTitle, setOTitle] = React.useState("");
-  const [oCode, setOCode] = React.useState("OFF-2026-028");
-  const [oDiscount, setODiscount] = React.useState("15");
-  const [oMinOrder, setOMinOrder] = React.useState("250");
-  const [oChannel, setOChannel] = React.useState<"web_only" | "web_and_pos">(
-    "web_only"
-  );
-  const [oCategory, setOCategory] = React.useState("العناية بالبشرة");
-
-  // Bulk Generate Coupons Dialog (Figma 42:56477)
-  const [generateOpen, setGenerateOpen] = React.useState(false);
-  const [genPrefix, setGenPrefix] = React.useState("SUEZ-VIP-");
-  const [genCount, setGenCount] = React.useState("25");
-  const [genDiscount, setGenDiscount] = React.useState("10");
 
   // Validation Simulator State (Figma 42:57061)
   const [simCode, setSimCode] = React.useState("WINTER15");
@@ -501,6 +380,10 @@ export function AdminOffersCouponsView() {
   };
 
   const approveOffer = (id: string) => {
+    // The offer's own code goes live together with it.
+    const code = offers.find((o) => o.id === id)?.code;
+    const coupon = offersCoupons.find((c) => c.code === code && c.status === "scheduled");
+    if (coupon) toggleOfferStatus(coupon.id);
     setOffers((prev) =>
       prev.map((o) =>
         o.id === id
@@ -512,6 +395,197 @@ export function AdminOffersCouponsView() {
       isAr ? "تم اعتماد العرض وتفعيله بنجاح" : "Offer approved and activated"
     );
   };
+
+  if (offerId) {
+    if (!selectedOffer) return <RecordNotFound back={{ href: "/admin/offers?tab=directory", label: isAr ? "العروض" : "Back to offers" }} />;
+    return (
+      <>
+      <DetailPage back={{ href: "/admin/offers?tab=directory", label: isAr ? "العروض" : "Back to offers" }}>
+          {selectedOffer ? (
+            <>
+              <DetailHeader>
+                <div className="flex flex-wrap items-center justify-between gap-2 pe-6">
+                  <div>
+                    <DetailTitle className="text-lg font-bold text-primary">
+                      {selectedOffer.title}
+                    </DetailTitle>
+                    <p className="font-mono text-xs text-muted-foreground">
+                      {selectedOffer.code} • {selectedOffer.validRange}
+                    </p>
+                  </div>
+                  {statusBadge(selectedOffer)}
+                </div>
+              </DetailHeader>
+
+              <AdminTabBar
+                tabs={detailTabs}
+                value={detailTab}
+                onChange={setDetailTab}
+              />
+
+              <div className="max-h-88 overflow-y-auto py-2 text-xs">
+                {detailTab === "overview" ? (
+                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                    <Card className="gap-1 p-3">
+                      <span className="text-muted-foreground">
+                        {isAr ? "نوع الخصم" : "Discount"}
+                      </span>
+                      <span className="font-bold text-primary">
+                        {selectedOffer.discountLabel}
+                      </span>
+                    </Card>
+                    <Card className="gap-1 p-3">
+                      <span className="text-muted-foreground">
+                        {isAr ? "القناة" : "Channel"}
+                      </span>
+                      <span className="font-bold text-info">
+                        {selectedOffer.channelLabel}
+                      </span>
+                    </Card>
+                    <Card className="gap-1 p-3">
+                      <span className="text-muted-foreground">
+                        {isAr ? "الاستخدام" : "Usage"}
+                      </span>
+                      <span className="font-mono font-bold text-primary">
+                        {selectedOffer.usageCount} /{" "}
+                        {selectedOffer.usageLimit ?? "∞"}
+                      </span>
+                    </Card>
+                    <Card className="gap-1 p-3">
+                      <span className="text-muted-foreground">
+                        {isAr ? "إجمالي الخصم" : "Total Discount"}
+                      </span>
+                      <span className="font-mono font-bold text-accent">
+                        {selectedOffer.discountedTotal.toLocaleString()} EGP
+                      </span>
+                    </Card>
+                  </div>
+                ) : null}
+
+                {detailTab === "settings" ? (
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="rounded-lg border border-border p-3">
+                      <span className="text-muted-foreground">
+                        {isAr ? "الحد الأدنى للطلب" : "Min Order"}
+                      </span>
+                      <p className="mt-1 font-mono font-bold text-primary">
+                        {selectedOffer.minOrder} EGP
+                      </p>
+                    </div>
+                    <div className="rounded-lg border border-border p-3">
+                      <span className="text-muted-foreground">
+                        {isAr ? "التصنيف المؤهل" : "Eligible Category"}
+                      </span>
+                      <p className="mt-1 font-bold text-primary">
+                        {selectedOffer.category}
+                      </p>
+                    </div>
+                  </div>
+                ) : null}
+
+                {detailTab === "products" ? (
+                  <p className="rounded-lg border border-border p-3.5 text-muted-foreground">
+                    {isAr
+                      ? `جميع أصناف "${selectedOffer.category}" غير المصنفة كأدوية روشتة (Rx) مؤهلة تلقائياً لهذا العرض.`
+                      : `All non-Rx items in "${selectedOffer.category}" are eligible.`}
+                  </p>
+                ) : null}
+
+                {detailTab === "coupons" ? (
+                  <div className="flex items-center justify-between rounded-lg border border-border p-3.5">
+                    <span className="font-mono font-bold text-primary">
+                      {selectedOffer.code}
+                    </span>
+                    <Badge variant="success">
+                      {isAr ? "تطبيق تلقائي / كود" : "Auto / Code"}
+                    </Badge>
+                  </div>
+                ) : null}
+
+                {detailTab === "usage" ? (
+                  <div className="flex flex-col gap-2">
+                    {REDEMPTION_LOGS.slice(0, 3).map((r) => (
+                      <div
+                        key={r.id}
+                        className="flex justify-between rounded-lg border border-border px-3 py-2"
+                      >
+                        <span className="font-medium text-primary">
+                          {r.customer} • {r.ref}
+                        </span>
+                        <span className="font-mono font-bold text-primary">
+                          {r.discount}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                ) : null}
+
+                {detailTab === "performance" ? (
+                  <div className="grid grid-cols-2 gap-3">
+                    <Card className="gap-1 p-3.5">
+                      <span className="text-muted-foreground">
+                        {isAr ? "إجمالي الطلبات المرتبطة" : "Attributed Orders"}
+                      </span>
+                      <span className="font-mono text-lg font-bold text-primary">
+                        {selectedOffer.ordersValue.toLocaleString()} EGP
+                      </span>
+                    </Card>
+                    <Card className="gap-1 p-3.5">
+                      <span className="text-muted-foreground">
+                        {isAr ? "نسبة الخصم من الطلبات" : "Discount Ratio"}
+                      </span>
+                      <span className="font-mono text-lg font-bold text-info">
+                        {selectedOffer.ordersValue > 0
+                          ? (
+                              (selectedOffer.discountedTotal /
+                                selectedOffer.ordersValue) *
+                              100
+                            ).toFixed(1)
+                          : "0.0"}
+                        %
+                      </span>
+                    </Card>
+                  </div>
+                ) : null}
+
+                {detailTab === "activity" ? (
+                  <div className="flex flex-col gap-2">
+                    {auditLog.slice(0, 3).map((a) => (
+                      <div
+                        key={a.id}
+                        className="flex justify-between rounded-lg border border-border px-3 py-2"
+                      >
+                        <span className="font-medium text-primary">
+                          {a.action} ({a.actor})
+                        </span>
+                        <span className="font-mono text-muted-foreground">
+                          {a.timestamp}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                ) : null}
+              </div>
+
+              <DetailFooter>
+                {selectedOffer.status === "pending_approval" ? (
+                  <Button
+                    variant="success"
+                    onClick={() => {
+                      approveOffer(selectedOffer.id);
+                      setSelectedOffer(null);
+                    }}
+                  >
+                    {isAr ? "اعتماد العرض" : "Approve Offer"}
+                  </Button>
+                ) : null}
+              </DetailFooter>
+            </>
+          ) : null}
+      </DetailPage>
+      </>
+    );
+  }
 
   return (
     <div className="mx-auto flex max-w-350 flex-col gap-5">
@@ -543,25 +617,17 @@ export function AdminOffersCouponsView() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
-          <Button
-            type="button"
-            variant="default"
-            size="sm"
-            className="h-9 gap-1.5 px-4 font-semibold"
-            onClick={() => setCreateOpen(true)}
-          >
-            <Plus className="size-4" />
-            <span>{isAr ? "إنشاء عرض جديد" : "Create New Offer"}</span>
+          <Button asChild size="sm" className="h-9 gap-1.5 px-4 font-semibold">
+            <Link href="/admin/offers/new">
+              <Plus className="size-4" />
+              <span>{isAr ? "إنشاء عرض جديد" : "Create New Offer"}</span>
+            </Link>
           </Button>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className="h-9 gap-1.5 bg-card px-4"
-            onClick={() => setGenerateOpen(true)}
-          >
-            <Ticket className="size-4" />
-            <span>{isAr ? "توليد كوبونات" : "Generate Coupons"}</span>
+          <Button asChild variant="outline" size="sm" className="h-9 gap-1.5 bg-card px-4">
+            <Link href="/admin/offers/coupons/new">
+              <Ticket className="size-4" />
+              <span>{isAr ? "توليد كوبونات" : "Generate Coupons"}</span>
+            </Link>
           </Button>
           <Button
             type="button"
@@ -1045,14 +1111,11 @@ export function AdminOffersCouponsView() {
             <h2 className="text-sm font-bold text-primary">
               {isAr ? "إدارة أكواد الكوبونات الفعالة" : "Active Coupon Codes"}
             </h2>
-            <Button
-              type="button"
-              size="xs"
-              className="gap-1.5"
-              onClick={() => setGenerateOpen(true)}
-            >
-              <Ticket className="size-3.5" />
-              <span>{isAr ? "توليد دفعة كوبونات" : "Bulk Generate"}</span>
+            <Button asChild size="xs" className="gap-1.5">
+              <Link href="/admin/offers/coupons/new">
+                <Ticket className="size-3.5" />
+                <span>{isAr ? "توليد دفعة كوبونات" : "Bulk Generate"}</span>
+              </Link>
             </Button>
           </div>
           <div className="overflow-x-auto">
@@ -1610,404 +1673,7 @@ export function AdminOffersCouponsView() {
         </div>
       ) : null}
 
-      {/* 7-TAB OFFER DETAILS MODAL (Figma 42:54762..42:56083) */}
-      <Dialog
-        open={Boolean(selectedOffer)}
-        onOpenChange={(open) => {
-          if (!open) setSelectedOffer(null);
-        }}
-      >
-        <DialogContent className="max-w-3xl">
-          {selectedOffer ? (
-            <>
-              <DialogHeader>
-                <div className="flex flex-wrap items-center justify-between gap-2 pe-6">
-                  <div>
-                    <DialogTitle className="text-lg font-bold text-primary">
-                      {selectedOffer.title}
-                    </DialogTitle>
-                    <p className="font-mono text-xs text-muted-foreground">
-                      {selectedOffer.code} • {selectedOffer.validRange}
-                    </p>
-                  </div>
-                  {statusBadge(selectedOffer)}
-                </div>
-              </DialogHeader>
 
-              <AdminTabBar
-                tabs={detailTabs}
-                value={detailTab}
-                onChange={setDetailTab}
-              />
-
-              <div className="max-h-88 overflow-y-auto py-2 text-xs">
-                {detailTab === "overview" ? (
-                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                    <Card className="gap-1 p-3">
-                      <span className="text-muted-foreground">
-                        {isAr ? "نوع الخصم" : "Discount"}
-                      </span>
-                      <span className="font-bold text-primary">
-                        {selectedOffer.discountLabel}
-                      </span>
-                    </Card>
-                    <Card className="gap-1 p-3">
-                      <span className="text-muted-foreground">
-                        {isAr ? "القناة" : "Channel"}
-                      </span>
-                      <span className="font-bold text-info">
-                        {selectedOffer.channelLabel}
-                      </span>
-                    </Card>
-                    <Card className="gap-1 p-3">
-                      <span className="text-muted-foreground">
-                        {isAr ? "الاستخدام" : "Usage"}
-                      </span>
-                      <span className="font-mono font-bold text-primary">
-                        {selectedOffer.usageCount} /{" "}
-                        {selectedOffer.usageLimit ?? "∞"}
-                      </span>
-                    </Card>
-                    <Card className="gap-1 p-3">
-                      <span className="text-muted-foreground">
-                        {isAr ? "إجمالي الخصم" : "Total Discount"}
-                      </span>
-                      <span className="font-mono font-bold text-accent">
-                        {selectedOffer.discountedTotal.toLocaleString()} EGP
-                      </span>
-                    </Card>
-                  </div>
-                ) : null}
-
-                {detailTab === "settings" ? (
-                  <div className="grid grid-cols-2 gap-3">
-                    <div className="rounded-lg border border-border p-3">
-                      <span className="text-muted-foreground">
-                        {isAr ? "الحد الأدنى للطلب" : "Min Order"}
-                      </span>
-                      <p className="mt-1 font-mono font-bold text-primary">
-                        {selectedOffer.minOrder} EGP
-                      </p>
-                    </div>
-                    <div className="rounded-lg border border-border p-3">
-                      <span className="text-muted-foreground">
-                        {isAr ? "التصنيف المؤهل" : "Eligible Category"}
-                      </span>
-                      <p className="mt-1 font-bold text-primary">
-                        {selectedOffer.category}
-                      </p>
-                    </div>
-                  </div>
-                ) : null}
-
-                {detailTab === "products" ? (
-                  <p className="rounded-lg border border-border p-3.5 text-muted-foreground">
-                    {isAr
-                      ? `جميع أصناف "${selectedOffer.category}" غير المصنفة كأدوية روشتة (Rx) مؤهلة تلقائياً لهذا العرض.`
-                      : `All non-Rx items in "${selectedOffer.category}" are eligible.`}
-                  </p>
-                ) : null}
-
-                {detailTab === "coupons" ? (
-                  <div className="flex items-center justify-between rounded-lg border border-border p-3.5">
-                    <span className="font-mono font-bold text-primary">
-                      {selectedOffer.code}
-                    </span>
-                    <Badge variant="success">
-                      {isAr ? "تطبيق تلقائي / كود" : "Auto / Code"}
-                    </Badge>
-                  </div>
-                ) : null}
-
-                {detailTab === "usage" ? (
-                  <div className="flex flex-col gap-2">
-                    {REDEMPTION_LOGS.slice(0, 3).map((r) => (
-                      <div
-                        key={r.id}
-                        className="flex justify-between rounded-lg border border-border px-3 py-2"
-                      >
-                        <span className="font-medium text-primary">
-                          {r.customer} • {r.ref}
-                        </span>
-                        <span className="font-mono font-bold text-primary">
-                          {r.discount}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                ) : null}
-
-                {detailTab === "performance" ? (
-                  <div className="grid grid-cols-2 gap-3">
-                    <Card className="gap-1 p-3.5">
-                      <span className="text-muted-foreground">
-                        {isAr ? "إجمالي الطلبات المرتبطة" : "Attributed Orders"}
-                      </span>
-                      <span className="font-mono text-lg font-bold text-primary">
-                        {selectedOffer.ordersValue.toLocaleString()} EGP
-                      </span>
-                    </Card>
-                    <Card className="gap-1 p-3.5">
-                      <span className="text-muted-foreground">
-                        {isAr ? "نسبة الخصم من الطلبات" : "Discount Ratio"}
-                      </span>
-                      <span className="font-mono text-lg font-bold text-info">
-                        {selectedOffer.ordersValue > 0
-                          ? (
-                              (selectedOffer.discountedTotal /
-                                selectedOffer.ordersValue) *
-                              100
-                            ).toFixed(1)
-                          : "0.0"}
-                        %
-                      </span>
-                    </Card>
-                  </div>
-                ) : null}
-
-                {detailTab === "activity" ? (
-                  <div className="flex flex-col gap-2">
-                    {auditLog.slice(0, 3).map((a) => (
-                      <div
-                        key={a.id}
-                        className="flex justify-between rounded-lg border border-border px-3 py-2"
-                      >
-                        <span className="font-medium text-primary">
-                          {a.action} ({a.actor})
-                        </span>
-                        <span className="font-mono text-muted-foreground">
-                          {a.timestamp}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                ) : null}
-              </div>
-
-              <DialogFooter>
-                {selectedOffer.status === "pending_approval" ? (
-                  <Button
-                    variant="success"
-                    onClick={() => {
-                      approveOffer(selectedOffer.id);
-                      setSelectedOffer(null);
-                    }}
-                  >
-                    {isAr ? "اعتماد العرض" : "Approve Offer"}
-                  </Button>
-                ) : null}
-                <Button
-                  variant="outline"
-                  onClick={() => setSelectedOffer(null)}
-                >
-                  {isAr ? "إغلاق" : "Close"}
-                </Button>
-              </DialogFooter>
-            </>
-          ) : null}
-        </DialogContent>
-      </Dialog>
-
-      {/* Create Offer Dialog (Figma 42:54433) */}
-      <Dialog open={createOpen} onOpenChange={setCreateOpen}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle>
-              {isAr ? "إنشاء عرض ترويجي جديد" : "Create New Promotional Offer"}
-            </DialogTitle>
-          </DialogHeader>
-          <div className="flex flex-col gap-3 py-2">
-            <div className="flex flex-col gap-1.5">
-              <Label>{isAr ? "اسم الحملة / العرض" : "Offer Title"}</Label>
-              <Input
-                value={oTitle}
-                onChange={(e) => setOTitle(e.target.value)}
-                placeholder="خصم 15% على مستحضرات العناية"
-              />
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div className="flex flex-col gap-1.5">
-                <Label>{isAr ? "رمز العرض / الكود" : "Code"}</Label>
-                <Input
-                  dir="ltr"
-                  value={oCode}
-                  onChange={(e) => setOCode(e.target.value.toUpperCase())}
-                />
-              </div>
-              <div className="flex flex-col gap-1.5">
-                <Label>{isAr ? "نسبة الخصم (%)" : "Discount (%)"}</Label>
-                <Input
-                  type="number"
-                  value={oDiscount}
-                  onChange={(e) => setODiscount(e.target.value)}
-                />
-              </div>
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div className="flex flex-col gap-1.5">
-                <Label>{isAr ? "الحد الأدنى (ج.م)" : "Min Order (EGP)"}</Label>
-                <Input
-                  type="number"
-                  value={oMinOrder}
-                  onChange={(e) => setOMinOrder(e.target.value)}
-                />
-              </div>
-              <div className="flex flex-col gap-1.5">
-                <Label>{isAr ? "قناة التطبيق" : "Channel"}</Label>
-                <Select
-                  value={oChannel}
-                  onValueChange={(v) =>
-                    setOChannel(v as "web_only" | "web_and_pos")
-                  }
-                >
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="web_only">
-                      {isAr ? "الموقع فقط" : "Website Only"}
-                    </SelectItem>
-                    <SelectItem value="web_and_pos">
-                      {isAr ? "الموقع + POS الجيش" : "Website + POS"}
-                    </SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <Label>{isAr ? "التصنيف المستهدف" : "Target Category"}</Label>
-              <Input
-                value={oCategory}
-                onChange={(e) => setOCategory(e.target.value)}
-              />
-            </div>
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setCreateOpen(false)}>
-              {isAr ? "إلغاء" : "Cancel"}
-            </Button>
-            <Button
-              onClick={() => {
-                if (!oTitle.trim() || !oCode.trim()) return;
-                const val = Math.min(Math.max(Number(oDiscount) || 10, 1), 100);
-                setOffers((prev) => [
-                  {
-                    id: `off-${Date.now()}`,
-                    code: oCode.trim(),
-                    title: oTitle.trim(),
-                    discountLabel: `${val}%`,
-                    channel: oChannel,
-                    channelLabel:
-                      oChannel === "web_and_pos"
-                        ? "الموقع + POS الجيش"
-                        : "الموقع فقط",
-                    usageCount: 0,
-                    usageLimit: 500,
-                    status: "pending_approval",
-                    statusLabel: "بانتظار الاعتماد",
-                    validRange: "2027-01-01 → 2027-02-01",
-                    category: oCategory,
-                    minOrder: Number(oMinOrder) || 0,
-                    discountedTotal: 0,
-                    ordersValue: 0,
-                  },
-                  ...prev,
-                ]);
-                addOfferCoupon({
-                  code: oCode.trim(),
-                  title: oTitle.trim(),
-                  discountType: "percentage",
-                  discountValue: val,
-                  minOrder: Number(oMinOrder) || 0,
-                  usageLimit: 500,
-                  validUntil: "2027-02-01",
-                  status: "active",
-                });
-                setCreateOpen(false);
-                setOTitle("");
-                toast.success(
-                  isAr
-                    ? "تم إنشاء العرض الترويجي بنجاح"
-                    : "Promotional offer created"
-                );
-              }}
-            >
-              {isAr ? "حفظ العرض" : "Save Offer"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      {/* Bulk Generate Coupons Dialog (Figma 42:56477) */}
-      <Dialog open={generateOpen} onOpenChange={setGenerateOpen}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle>
-              {isAr ? "توليد واستيراد دفعة كوبونات" : "Generate Coupon Batch"}
-            </DialogTitle>
-          </DialogHeader>
-          <div className="flex flex-col gap-3 py-2">
-            <div className="flex flex-col gap-1.5">
-              <Label>{isAr ? "بادئة الكود (Prefix)" : "Code Prefix"}</Label>
-              <Input
-                dir="ltr"
-                value={genPrefix}
-                onChange={(e) => setGenPrefix(e.target.value.toUpperCase())}
-              />
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div className="flex flex-col gap-1.5">
-                <Label>{isAr ? "عدد الأكواد" : "Count"}</Label>
-                <Input
-                  type="number"
-                  value={genCount}
-                  onChange={(e) => setGenCount(e.target.value)}
-                />
-              </div>
-              <div className="flex flex-col gap-1.5">
-                <Label>{isAr ? "نسبة الخصم (%)" : "Discount (%)"}</Label>
-                <Input
-                  type="number"
-                  value={genDiscount}
-                  onChange={(e) => setGenDiscount(e.target.value)}
-                />
-              </div>
-            </div>
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setGenerateOpen(false)}>
-              {isAr ? "إلغاء" : "Cancel"}
-            </Button>
-            <Button
-              onClick={() => {
-                const code = `${genPrefix || "SUZ-"}${Math.floor(100 + Math.random() * 899)}`;
-                addOfferCoupon({
-                  code,
-                  title: isAr
-                    ? `دفعة كوبونات (${genCount} كود)`
-                    : `Coupon Batch (${genCount})`,
-                  discountType: "percentage",
-                  discountValue: Math.min(Number(genDiscount) || 10, 100),
-                  minOrder: 200,
-                  usageLimit: Number(genCount) || 25,
-                  validUntil: "2027-03-31",
-                  status: "active",
-                });
-                setGenerateOpen(false);
-                setActiveTab("coupons");
-                toast.success(
-                  isAr
-                    ? `تم توليد ${genCount} كوبون بنجاح (مثال: ${code})`
-                    : `Generated ${genCount} coupons`
-                );
-              }}
-            >
-              <Percent className="size-4" />
-              <span>{isAr ? "توليد الأكواد" : "Generate"}</span>
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
     </div>
   );
 }

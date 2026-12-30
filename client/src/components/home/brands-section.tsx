@@ -7,6 +7,9 @@ import { Button } from "@/components/ui/button";
 import { SEED_BRANDS } from "@/data/seed";
 import type { Locale } from "@/types/domain";
 
+/** The six brands the home page features, in reading order. */
+const HOME_BRANDS = ["amoun", "pharco", "eva-pharma", "sedico", "la-roche-posay", "cerave"];
+
 export function BrandsSection() {
   const t = useTranslations("home");
   const tc = useTranslations("common");
@@ -39,8 +42,8 @@ export function BrandsSection() {
           </Button>
         </div>
 
-        <div className="no-scrollbar flex gap-3 overflow-x-auto pb-1 lg:grid lg:grid-cols-7 lg:gap-4 lg:overflow-visible">
-          {SEED_BRANDS.map((brand) => (
+        <div className="no-scrollbar flex gap-3 overflow-x-auto pb-1 lg:grid lg:grid-cols-6 lg:gap-4 lg:overflow-visible">
+          {HOME_BRANDS.flatMap((slug) => SEED_BRANDS.filter((brand) => brand.slug === slug)).map((brand) => (
             <Link
               key={brand.id}
               href={`/brands/${brand.slug}`}

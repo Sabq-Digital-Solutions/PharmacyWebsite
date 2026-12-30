@@ -8,7 +8,7 @@ description: Use when working on authentication (NextAuth), translations (next-i
 - Config in `client/src/auth.ts`. Route handler at `client/src/app/api/auth/[...nextauth]/route.ts`.
 - Currently configured with `Credentials` provider using `SEED_DEMO_USER` (`demo@alomranpharmacy.com` + any password ≥ 8 chars) for frontend UI development. Replace `authorize()` with a real call to the `/server` Node.js + MySQL API once implemented.
 - `client/src/proxy.ts` handles `next-intl` routing and optimistic checks only — never treat it as the security boundary.
-- Admin access: every page under `app/[locale]/admin/` wraps its view in `AdminModuleGuard`; module rules live in `src/lib/admin-access.ts` and read `ADMIN_SEED_ROLES`. Mock staff accounts (one per role) are in `src/data/staff-seed.ts`. This is a frontend mock: real enforcement must live in the `/server` backend.
+- Admin access: every page under `app/[locale]/admin/` wraps its view in `AdminModuleGuard`; module rules live in `src/lib/admin-access.ts` and read `ADMIN_SEED_ROLES`. Signed-out visitors are sent to `/admin-auth/login` (staff only: it never creates a customer session). New data lists inside the dashboard must be filtered by role. Mock staff accounts (one per role) are in `src/data/staff-seed.ts`. This is a frontend mock: real enforcement must live in the `/server` backend.
 - When backend/DAL is added, every protected DAL function (`server-only`), Server Action, and Route Handler must call `auth()` and verify authorization directly.
 - Never store tokens or secrets in client state, `localStorage`, or `NEXT_PUBLIC_*`.
 

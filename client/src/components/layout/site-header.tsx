@@ -21,6 +21,7 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { AnnouncementBar } from "@/components/layout/announcement-bar";
 import { MegaMenu } from "@/components/layout/mega-menu";
+import { MobileAppBar } from "@/components/layout/mobile-app-bar";
 import { MobileDrawer } from "@/components/layout/mobile-drawer";
 import { useStorefront } from "@/components/shared/storefront-context";
 
@@ -89,10 +90,13 @@ export function SiteHeader() {
       id="top"
       className="sticky top-0 z-40 border-b border-border bg-card shadow-xs"
     >
-      <AnnouncementBar />
+      <div className="max-lg:hidden">
+        <AnnouncementBar />
+      </div>
 
-      {/* Mobile Compact Header (< lg) */}
-      <div className="flex flex-col gap-3 px-4 py-3 lg:hidden">
+      {/* Mobile Compact Header (< lg): the home page only; inner pages get an app bar. */}
+      {pathname !== "/" ? <MobileAppBar pathname={pathname} /> : null}
+      <div className={pathname === "/" ? "flex flex-col gap-3 px-4 py-3 lg:hidden" : "hidden"}>
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <MobileDrawer />

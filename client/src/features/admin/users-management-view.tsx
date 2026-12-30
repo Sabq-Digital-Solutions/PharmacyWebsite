@@ -9,7 +9,6 @@ import {
   RotateCcw,
   Search,
   Shield,
-  ShieldCheck,
   UserCheck,
   UserPlus,
   UserX,
@@ -22,7 +21,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import {  } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import {
   Select,
@@ -40,39 +39,18 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
 } from "@/components/ui/dialog";
 import { useAdmin } from "@/features/admin/admin-context";
-import type { AdminUser, AdminUserRole, AdminUserStatus } from "@/types/admin";
+import {
+  PERMISSION_ROWS,
+  ROLE_LABELS,
+  UserStatusBadge,
+} from "@/features/admin/users/user-shared";
+import { Link } from "@/i18n/navigation";
+import type {  } from "@/types/admin";
 import type { Locale } from "@/types/domain";
 
 type UsersSubTab = "list" | "roles" | "branches" | "audit";
-
-const ROLE_LABELS: Record<AdminUserRole, string> = {
-  owner: "Owner",
-  manager: "Manager",
-  pharmacist: "Pharmacist",
-  inventory_staff: "Inventory Staff",
-  customer_service: "Customer Service / Staff",
-};
-
-const PERMISSION_ROWS = [
-  { key: "overview", ar: "نظرة عامة ومؤشرات الأداء", en: "Dashboard Overview" },
-  { key: "users", ar: "إدارة المستخدمين والصلاحيات", en: "Users & Roles" },
-  { key: "products", ar: "إدارة المنتجات والكتالوج", en: "Products & Catalog" },
-  { key: "inventory", ar: "إدارة المخزون والتحويلات", en: "Inventory & Transfers" },
-  { key: "orders", ar: "إدارة الطلبات والتجهيز", en: "Orders & Fulfillment" },
-  { key: "pharmacist_review", ar: "اعتماد ومراجعة الروشتات الطبية", en: "Pharmacist Rx Review" },
-  { key: "insurance_review", ar: "مراجعة طلبات التأمين الطبي", en: "Insurance Claims Review" },
-  { key: "branches", ar: "إدارة الفروع والمخزن المركزي", en: "Branches & Warehouse" },
-  { key: "pos", ar: "تكامل أنظمة نقاط البيع POS", en: "POS Integration" },
-  { key: "reports", ar: "التقارير والتحليلات المالية", en: "Reports & Analytics" },
-];
 
 export function AdminUsersManagementView() {
   const locale = useLocale() as Locale;
@@ -82,8 +60,6 @@ export function AdminUsersManagementView() {
     roles,
     branches,
     auditLog,
-    addUser,
-    updateUser,
     toggleUserStatus,
     toggleRolePermission,
   } = useAdmin();
@@ -93,18 +69,6 @@ export function AdminUsersManagementView() {
   const [roleFilter, setRoleFilter] = React.useState("all");
   const [statusFilter, setStatusFilter] = React.useState("all");
   const [selectedIds, setSelectedIds] = React.useState<string[]>(["usr-01", "usr-02"]);
-
-  // Add / Edit / Details modals
-  const [formOpen, setFormOpen] = React.useState(false);
-  const [editingUser, setEditingUser] = React.useState<AdminUser | null>(null);
-  const [viewingUser, setViewingUser] = React.useState<AdminUser | null>(null);
-
-  const [fName, setFName] = React.useState("");
-  const [fEmail, setFEmail] = React.useState("");
-  const [fPhone, setFPhone] = React.useState("");
-  const [fRole, setFRole] = React.useState<AdminUserRole>("pharmacist");
-  const [fBranch, setFBranch] = React.useState("فرع حي الأربعين");
-  const [fStatus, setFStatus] = React.useState<AdminUserStatus>("active");
 
   const filteredUsers = React.useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -119,71 +83,6 @@ export function AdminUsersManagementView() {
       );
     });
   }, [users, search, roleFilter, statusFilter]);
-
-  const openAddModal = () => {
-    setEditingUser(null);
-    setFName("");
-    setFEmail("");
-    setFPhone("");
-    setFRole("pharmacist");
-    setFBranch("فرع حي الأربعين");
-    setFStatus("active");
-    setFormOpen(true);
-  };
-
-  const openEditModal = (u: AdminUser) => {
-    setEditingUser(u);
-    setFName(u.name);
-    setFEmail(u.email);
-    setFPhone(u.phone);
-    setFRole(u.role);
-    setFBranch(u.branches[0] ?? "فرع حي الأربعين");
-    setFStatus(u.status);
-    setFormOpen(true);
-  };
-
-  const handleSaveUser = () => {
-    if (!fName.trim() || !/^\S+@\S+\.\S+$/.test(fEmail.trim())) {
-      toast.error(isAr ? "يرجى إدخال الاسم وبريد إلكتروني صحيح" : "Enter a name and a valid email");
-      return;
-    }
-    if (!/^01[0125][0-9]{8}$/.test(fPhone.trim())) {
-      toast.error(isAr ? "يرجى إدخال رقم موبايل مصري صحيح" : "Enter a valid Egyptian mobile number");
-      return;
-    }
-    if (editingUser) {
-      updateUser(editingUser.id, {
-        name: fName.trim(),
-        email: fEmail.trim(),
-        phone: fPhone.trim(),
-        role: fRole,
-        branches: [fBranch],
-        status: fStatus,
-      });
-      toast.success(isAr ? "تم تحديث بيانات المستخدم" : "User updated");
-    } else {
-      addUser({
-        name: fName.trim(),
-        email: fEmail.trim(),
-        phone: fPhone.trim(),
-        role: fRole,
-        branches: [fBranch],
-        status: fStatus,
-      });
-      toast.success(isAr ? "تمت إضافة المستخدم بنجاح" : "User created");
-    }
-    setFormOpen(false);
-  };
-
-  const statusBadge = (status: AdminUserStatus) => {
-    if (status === "active")
-      return <Badge variant="success">{isAr ? "نشط" : "Active"}</Badge>;
-    if (status === "pending_invite")
-      return <Badge variant="warning">{isAr ? "دعوة معلقة" : "Pending Invite"}</Badge>;
-    if (status === "suspended")
-      return <Badge variant="destructive">{isAr ? "موقوف / معطل" : "Suspended"}</Badge>;
-    return <Badge variant="outline">{isAr ? "غير نشط" : "Inactive"}</Badge>;
-  };
 
   return (
     <div className="mx-auto flex max-w-350 flex-col gap-5">
@@ -223,15 +122,11 @@ export function AdminUsersManagementView() {
             <Shield className="size-4" />
             <span>{isAr ? "الأدوار والصلاحيات" : "Roles & Permissions"}</span>
           </Button>
-          <Button
-            type="button"
-            variant="default"
-            size="sm"
-            onClick={openAddModal}
-            className="h-9 gap-1.5 px-4 font-semibold"
-          >
-            <UserPlus className="size-4" />
-            <span>{isAr ? "إضافة مستخدم جديد" : "Add New User"}</span>
+          <Button asChild size="sm" className="h-9 gap-1.5 px-4 font-semibold">
+            <Link href="/admin/users/new">
+              <UserPlus className="size-4" />
+              <span>{isAr ? "إضافة مستخدم جديد" : "Add New User"}</span>
+            </Link>
           </Button>
         </div>
       </div>
@@ -408,29 +303,21 @@ export function AdminUsersManagementView() {
                           <Badge variant="info">{ROLE_LABELS[user.role]}</Badge>
                         </TableCell>
                         <TableCell className="text-xs">{user.branches.join("، ")}</TableCell>
-                        <TableCell>{statusBadge(user.status)}</TableCell>
+                        <TableCell><UserStatusBadge status={user.status} /></TableCell>
                         <TableCell className="font-mono text-xs text-muted-foreground">
                           {user.lastLogin}
                         </TableCell>
                         <TableCell>
                           <div className="flex items-center gap-1">
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              size="icon-xs"
-                              aria-label="View user"
-                              onClick={() => setViewingUser(user)}
-                            >
-                              <Eye className="size-4 text-info" />
+                            <Button asChild variant="ghost" size="icon-xs">
+                              <Link href={`/admin/users/${user.id}`} aria-label="View user">
+                                <Eye className="size-4 text-info" />
+                              </Link>
                             </Button>
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              size="icon-xs"
-                              aria-label="Edit user"
-                              onClick={() => openEditModal(user)}
-                            >
-                              <Pencil className="size-4 text-primary" />
+                            <Button asChild variant="ghost" size="icon-xs">
+                              <Link href={`/admin/users/${user.id}/edit`} aria-label="Edit user">
+                                <Pencil className="size-4 text-primary" />
+                              </Link>
                             </Button>
                           </div>
                         </TableCell>
@@ -600,161 +487,6 @@ export function AdminUsersManagementView() {
         </Card>
       ) : null}
 
-      {/* Add / Edit User Dialog */}
-      <Dialog open={formOpen} onOpenChange={setFormOpen}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle>
-              {editingUser
-                ? isAr
-                  ? "تعديل بيانات المستخدم"
-                  : "Edit User"
-                : isAr
-                  ? "إضافة مستخدم جديد"
-                  : "Add New User"}
-            </DialogTitle>
-            <DialogDescription>
-              {isAr
-                ? "حدد بيانات الموظف والدور الوظيفي والفروع المصرح بها."
-                : "Set staff member profile, role, and authorized branch."}
-            </DialogDescription>
-          </DialogHeader>
-          <div className="flex flex-col gap-3 py-2">
-            <div className="flex flex-col gap-1.5">
-              <Label>{isAr ? "الاسم بالكامل" : "Full Name"}</Label>
-              <Input value={fName} onChange={(e) => setFName(e.target.value)} placeholder="د. أحمد علي" />
-            </div>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <div className="flex flex-col gap-1.5">
-                <Label>{isAr ? "البريد الإلكتروني" : "Email"}</Label>
-                <Input dir="ltr" value={fEmail} onChange={(e) => setFEmail(e.target.value)} placeholder="name@alomran.eg" />
-              </div>
-              <div className="flex flex-col gap-1.5">
-                <Label>{isAr ? "رقم الموبايل" : "Phone"}</Label>
-                <Input dir="ltr" value={fPhone} onChange={(e) => setFPhone(e.target.value)} placeholder="010XXXXXXXX" />
-              </div>
-            </div>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <div className="flex flex-col gap-1.5">
-                <Label>{isAr ? "الدور الوظيفي" : "Role"}</Label>
-                <Select value={fRole} onValueChange={(v) => setFRole(v as AdminUserRole)}>
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="owner">Owner</SelectItem>
-                    <SelectItem value="manager">Manager</SelectItem>
-                    <SelectItem value="pharmacist">Pharmacist</SelectItem>
-                    <SelectItem value="inventory_staff">Inventory Staff</SelectItem>
-                    <SelectItem value="customer_service">Customer Service</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="flex flex-col gap-1.5">
-                <Label>{isAr ? "الفرع الرئيسي" : "Primary Branch"}</Label>
-                <Select value={fBranch} onValueChange={setFBranch}>
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="جميع الفروع (4)">{isAr ? "جميع الفروع (4)" : "All Branches"}</SelectItem>
-                    {branches.map((b) => (
-                      <SelectItem key={b.id} value={b.name}>
-                        {b.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <Label>{isAr ? "حالة الحساب" : "Account Status"}</Label>
-              <Select value={fStatus} onValueChange={(v) => setFStatus(v as AdminUserStatus)}>
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="active">{isAr ? "نشط" : "Active"}</SelectItem>
-                  <SelectItem value="pending_invite">{isAr ? "دعوة معلقة" : "Pending Invite"}</SelectItem>
-                  <SelectItem value="inactive">{isAr ? "غير نشط" : "Inactive"}</SelectItem>
-                  <SelectItem value="suspended">{isAr ? "موقوف" : "Suspended"}</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setFormOpen(false)}>
-              {isAr ? "إلغاء" : "Cancel"}
-            </Button>
-            <Button onClick={handleSaveUser}>
-              {editingUser ? (isAr ? "حفظ التعديلات" : "Save") : isAr ? "إضافة المستخدم" : "Create"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      {/* View User Details Dialog */}
-      <Dialog open={Boolean(viewingUser)} onOpenChange={(o) => !o && setViewingUser(null)}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <ShieldCheck className="size-5 text-info" />
-              <span>{viewingUser?.name}</span>
-            </DialogTitle>
-            <DialogDescription>{viewingUser?.email}</DialogDescription>
-          </DialogHeader>
-          {viewingUser ? (
-            <div className="grid grid-cols-2 gap-3 rounded-xl border border-border bg-background p-4 text-xs">
-              <div>
-                <span className="text-muted-foreground">{isAr ? "الدور" : "Role"}</span>
-                <p className="mt-0.5 font-bold text-primary">{ROLE_LABELS[viewingUser.role]}</p>
-              </div>
-              <div>
-                <span className="text-muted-foreground">{isAr ? "الحالة" : "Status"}</span>
-                <div className="mt-0.5">{statusBadge(viewingUser.status)}</div>
-              </div>
-              <div>
-                <span className="text-muted-foreground">{isAr ? "الهاتف" : "Phone"}</span>
-                <p className="mt-0.5 font-mono font-semibold">{viewingUser.phone}</p>
-              </div>
-              <div>
-                <span className="text-muted-foreground">{isAr ? "آخر دخول" : "Last Login"}</span>
-                <p className="mt-0.5 font-mono">{viewingUser.lastLogin}</p>
-              </div>
-              <div className="col-span-2">
-                <span className="text-muted-foreground">{isAr ? "الفروع المصرح بها" : "Branches"}</span>
-                <p className="mt-0.5 font-semibold text-primary">
-                  {viewingUser.branches.join(" • ")}
-                </p>
-              </div>
-            </div>
-          ) : null}
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setViewingUser(null)}>
-              {isAr ? "إغلاق" : "Close"}
-            </Button>
-            {viewingUser ? (
-              <Button
-                variant={viewingUser.status === "active" ? "destructive" : "default"}
-                onClick={() => {
-                  const next = viewingUser.status === "active" ? "suspended" : "active";
-                  toggleUserStatus(viewingUser.id, next);
-                  setViewingUser(null);
-                  toast.success(isAr ? "تم تحديث حالة الحساب" : "Status updated");
-                }}
-              >
-                {viewingUser.status === "active"
-                  ? isAr
-                    ? "إيقاف الحساب"
-                    : "Suspend"
-                  : isAr
-                    ? "تفعيل الحساب"
-                    : "Activate"}
-              </Button>
-            ) : null}
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
     </div>
   );
 }

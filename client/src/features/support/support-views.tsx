@@ -308,7 +308,7 @@ export function NotificationsView() {
       {/* Top Header Card matching Figma 1:26689 */}
       <Card className="mb-5 flex-col justify-between gap-4 rounded-xl border border-border bg-card p-6 sm:flex-row sm:items-center">
         <div className="flex flex-col gap-1">
-          <h1 className="text-2xl leading-8 font-bold text-primary lg:text-[32px] lg:leading-10">
+          <h1 className="max-lg:sr-only text-2xl leading-8 font-bold text-primary lg:text-[32px] lg:leading-10">
             {isAr ? "الإشعارات والتنبيهات" : "Notifications & Alerts"}
           </h1>
           <p className="text-sm text-muted-foreground">
@@ -416,7 +416,7 @@ export function NotificationsView() {
 /* -------------------------------------------------------------------------- */
 /*                                CONTACT US                                  */
 /* -------------------------------------------------------------------------- */
-const contactFormSchema = contactUsSchema.extend({
+const contactFormSchema = contactUsSchema.omit({ email: true }).extend({
   subject: z.string().min(1, "required"),
 });
 
@@ -430,7 +430,7 @@ export function ContactView() {
 
   const form = useForm<ContactFormValues>({
     resolver: zodResolver(contactFormSchema),
-    defaultValues: { fullName: "", email: "", phone: "", subject: "", message: "" },
+    defaultValues: { fullName: "", phone: "", subject: "", message: "" },
   });
 
   const onSubmit = () => {
@@ -476,7 +476,7 @@ export function ContactView() {
           {/* Form Card (8 columns start side) */}
           <Card className="gap-6 rounded-xl border border-border bg-card p-6 sm:p-8 lg:col-span-8">
             <div className="flex flex-col gap-1.5">
-              <h1 className="text-2xl leading-8 font-bold text-primary lg:text-[32px] lg:leading-10">
+              <h1 className="max-lg:sr-only text-2xl leading-8 font-bold text-primary lg:text-[32px] lg:leading-10">
                 {isAr ? "تواصل مع صيدليات آل عمران" : "Contact Al-Omran Pharmacies"}
               </h1>
               <p className="text-sm leading-5.5 text-muted-foreground">
@@ -526,26 +526,6 @@ export function ContactView() {
                     ) : null}
                   </Field>
                 </div>
-
-                <Field data-invalid={Boolean(form.formState.errors.email)}>
-                  <FieldLabel htmlFor="cnt-email">
-                    {isAr ? "البريد الإلكتروني" : "Email"}{" "}
-                    <span className="text-destructive">*</span>
-                  </FieldLabel>
-                  <Input
-                    id="cnt-email"
-                    type="email"
-                    dir="ltr"
-                    placeholder="name@domain.com"
-                    aria-invalid={Boolean(form.formState.errors.email)}
-                    {...form.register("email")}
-                  />
-                  {form.formState.errors.email?.message ? (
-                    <FieldError>
-                      {tv(form.formState.errors.email.message as "invalidEmail")}
-                    </FieldError>
-                  ) : null}
-                </Field>
 
                 <Field data-invalid={Boolean(form.formState.errors.subject)}>
                   <FieldLabel htmlFor="cnt-subj">
@@ -807,7 +787,7 @@ export function FaqView() {
       <Card className="mb-6 gap-5 rounded-xl border border-border bg-card p-6 sm:p-8">
         <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
           <div className="flex flex-col gap-1">
-            <h1 className="text-2xl leading-8 font-bold text-primary lg:text-[32px] lg:leading-10">
+            <h1 className="max-lg:sr-only text-2xl leading-8 font-bold text-primary lg:text-[32px] lg:leading-10">
               {isAr ? "الأسئلة الشائعة" : "Frequently Asked Questions"}
             </h1>
             <p className="text-sm text-muted-foreground">

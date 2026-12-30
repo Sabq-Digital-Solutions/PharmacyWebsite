@@ -26,13 +26,18 @@ export default async function HomePage({
       <QuickServicesSection />
       <CategoriesSection />
       <FeaturedProductsSection />
-      <PromoBannerSection />
+      {/* The design's phone home stops after "Why Al-Omran". */}
+      <div className="max-lg:hidden">
+        <PromoBannerSection />
+      </div>
       <BrandsSection />
       <WhyAlOmranSection />
-      <InsurancePartnersSection />
-      <ReviewsSection />
-      <MobileAppSection />
-      <FinalCtaSection />
+      <div className="max-lg:hidden">
+        <InsurancePartnersSection />
+        <ReviewsSection />
+        <MobileAppSection />
+        <FinalCtaSection />
+      </div>
     </PageShell>
   );
 }

@@ -19,7 +19,6 @@ const OFFER_TABS = [
   { id: "cat-skincare", ar: "العناية بالبشرة", en: "Skin Care" },
   { id: "cat-vitamins", ar: "الفيتامينات", en: "Vitamins" },
   { id: "cat-mom-baby", ar: "الأم والطفل", en: "Mom & Baby" },
-  { id: "cat-medicines", ar: "الأدوية", en: "Medicines" },
 ];
 
 export function OffersView() {

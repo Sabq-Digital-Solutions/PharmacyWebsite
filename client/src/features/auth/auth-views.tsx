@@ -40,6 +40,7 @@ import {
   signInSchema,
   type RegisterInput,
   type SignInInput,
+  egyptianPhoneRegex,
 } from "@/lib/validators";
 import type { Locale } from "@/types/domain";
 
@@ -117,15 +118,12 @@ function AuthBenefitsCard({ isAr }: { isAr: boolean }) {
   );
 }
 
-export function SignInView({ returnPath }: { returnPath: string | null }) {
+export function SignInView() {
   const locale = useLocale() as Locale;
   const isAr = locale === "ar";
   const tv = useTranslations("validation");
-  const ta = useTranslations("adminAccess");
   const router = useRouter();
-  const { data: session, update } = useSession();
-  const needsStaffAccount =
-    returnPath !== null && session?.user.role === "customer";
+  const { update } = useSession();
   const [authError, setAuthError] = React.useState("");
   const [showPass, setShowPass] = React.useState(false);
   const [remember, setRemember] = React.useState(true);
@@ -152,7 +150,7 @@ export function SignInView({ returnPath }: { returnPath: string | null }) {
     }
     await update();
     toast.success(isAr ? "تم تسجيل الدخول بنجاح" : "Signed in successfully");
-    router.push(returnPath ?? "/account");
+    router.push("/account");
     router.refresh();
   };
 
@@ -204,12 +202,6 @@ export function SignInView({ returnPath }: { returnPath: string | null }) {
                 : "Enter your credentials to access your orders and Suez addresses."}
             </p>
           </div>
-
-          {needsStaffAccount ? (
-            <Alert variant="destructive">
-              <AlertDescription>{ta("staffRequired")}</AlertDescription>
-            </Alert>
-          ) : null}
 
           <form onSubmit={form.handleSubmit(onSubmit)} noValidate>
             <FieldGroup>
@@ -328,7 +320,9 @@ export function SignInView({ returnPath }: { returnPath: string | null }) {
           </Button>
         </Card>
 
-        <AuthBenefitsCard isAr={isAr} />
+        <div className="max-lg:hidden lg:contents">
+          <AuthBenefitsCard isAr={isAr} />
+        </div>
       </div>
     </div>
   );
@@ -650,6 +644,13 @@ export function ForgotPasswordView() {
           <form
             onSubmit={(e) => {
               e.preventDefault();
+              const value = identifier.trim();
+              if (!egyptianPhoneRegex.test(value) && !/^\S+@\S+\.\S+$/.test(value)) {
+                toast.error(
+                  isAr ? "اكتب رقم موبايل مصري أو بريد إلكتروني صحيح" : "Enter a valid Egyptian mobile or email"
+                );
+                return;
+              }
               toast.success(
                 isAr ? "تم إرسال رمز التحقق" : "Verification code sent"
               );

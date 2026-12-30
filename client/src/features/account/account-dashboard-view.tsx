@@ -65,6 +65,7 @@ import type {
   ReminderChannel,
   SavedAddress,
 } from "@/types/domain";
+import { formatDate } from "@/lib/format-date";
 
 type AccountTab = "overview" | "profile" | "addresses" | "reminders" | "security";
 type ReminderFilter = "all" | "active" | "paused";
@@ -356,6 +357,19 @@ export function AccountDashboardView() {
     toast.success(isAr ? "تم تحديث كلمة المرور بنجاح" : "Password updated");
   };
 
+  const ordersLink = (
+    <Button
+      asChild
+      variant="ghost"
+      className="h-10 w-full justify-start gap-2.5 text-sm font-medium text-foreground"
+    >
+      <Link href="/orders">
+        <Package className="size-4" />
+        <span>{isAr ? "طلباتي" : "My Orders"}</span>
+      </Link>
+    </Button>
+  );
+
   return (
     <div className="mx-auto max-w-330 px-4 py-6 sm:px-8 lg:py-8">
       <PageBreadcrumb
@@ -639,12 +653,13 @@ export function AccountDashboardView() {
           </div>
 
           <nav className="flex flex-col gap-1">
-            {navItems.map((item) => {
+            {navItems.map((item, index) => {
               const Icon = item.icon;
               const isActive = activeTab === item.id;
               return (
+                <React.Fragment key={item.id}>
+                {index === 2 ? ordersLink : null}
                 <Button
-                  key={item.id}
                   type="button"
                   variant={isActive ? "default" : "ghost"}
                   onClick={() => setActiveTab(item.id)}
@@ -655,19 +670,9 @@ export function AccountDashboardView() {
                   <Icon className="size-4" />
                   <span>{isAr ? item.ar : item.en}</span>
                 </Button>
+                </React.Fragment>
               );
             })}
-
-            <Button
-              asChild
-              variant="ghost"
-              className="h-10 w-full justify-start gap-2.5 text-sm font-medium text-foreground"
-            >
-              <Link href="/orders">
-                <Package className="size-4" />
-                <span>{isAr ? "طلباتي" : "My Orders"}</span>
-              </Link>
-            </Button>
           </nav>
 
           <Separator />
@@ -823,7 +828,7 @@ export function AccountDashboardView() {
                           <OrderStatusBadge status={order.status} locale={locale} />
                         </div>
                         <p className="text-xs text-muted-foreground">
-                          {order.createdAt} · {order.items.length}{" "}
+                          {formatDate(order.createdAt, locale)} · {order.items.length}{" "}
                           {isAr ? "منتجات" : "items"} ({order.itemsCount}{" "}
                           {isAr ? "قطع" : "pcs"})
                         </p>

@@ -26,6 +26,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { PageBreadcrumb } from "@/components/shared/page-breadcrumb";
 import { useStorefront } from "@/components/shared/storefront-context";
 import { OrderStatusBadge } from "@/features/orders/order-status-badge";
+import { formatDate } from "@/lib/format-date";
 import type { Locale, Order } from "@/types/domain";
 
 export function TrackOrderView() {
@@ -294,7 +295,7 @@ export function TrackOrderView() {
           <div className="grid grid-cols-2 gap-4 text-sm sm:grid-cols-3">
             <div>
               <span className="text-xs text-muted-foreground">{isAr ? "التاريخ" : "Date"}</span>
-              <p className="font-semibold">{foundOrder.createdAt}</p>
+              <p className="font-semibold">{formatDate(foundOrder.createdAt, locale)}</p>
             </div>
             <div>
               <span className="text-xs text-muted-foreground">{isAr ? "المنطقة" : "District"}</span>

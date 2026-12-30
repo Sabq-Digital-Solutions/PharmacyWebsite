@@ -13,6 +13,7 @@ import {
   ShieldCheck,
   Truck,
 } from "lucide-react";
+import { useSearchParams } from "next/navigation";
 import { useLocale } from "next-intl";
 import { toast } from "sonner";
 import { Link } from "@/i18n/navigation";
@@ -38,13 +39,9 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import {
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
 } from "@/components/ui/dialog";
-import { useAdmin } from "@/features/admin/admin-context";
+import { useAdmin, useAdminState } from "@/features/admin/admin-context";
+import { INTEGRATIONS } from "@/features/admin/settings/integrations-shared";
 import type { Locale } from "@/types/domain";
 
 type SettingsSubTab =
@@ -102,38 +99,36 @@ export function AdminSettingsView() {
   const isAr = locale === "ar";
   const { auditLog } = useAdmin();
 
-  const [activeTab, setActiveTab] = React.useState<SettingsSubTab>("overview");
+  const searchParams = useSearchParams();
+  const [activeTab, setActiveTab] = React.useState<SettingsSubTab>(() =>
+    searchParams.get("tab") === "integrations" ? "integrations" : "overview",
+  );
 
   // General Settings
-  const [orgName, setOrgName] = React.useState("صيدليات آل عمران — السويس");
-  const [orgPhone, setOrgPhone] = React.useState("19011");
-  const [defaultLang, setDefaultLang] = React.useState("ar");
-  const [currency, setCurrency] = React.useState("EGP");
+  const [orgName, setOrgName] = useAdminState("settings.orgName", "صيدليات آل عمران — السويس");
+  const [orgPhone, setOrgPhone] = useAdminState("settings.orgPhone", "19011");
+  const [defaultLang, setDefaultLang] = useAdminState("settings.defaultLang", "ar");
+  const [currency, setCurrency] = useAdminState("settings.currency", "EGP");
 
   // Branch & Organization
-  const [warehouseCode, setWarehouseCode] = React.useState("WH-SUZ-00");
-  const [autoFallback, setAutoFallback] = React.useState(true);
+  const [warehouseCode, setWarehouseCode] = useAdminState("settings.warehouseCode", "WH-SUZ-00");
+  const [autoFallback, setAutoFallback] = useAdminState("settings.autoFallback", true);
 
   // Orders & Delivery
-  const [suezOnly, setSuezOnly] = React.useState(true);
-  const [singleShipment, setSingleShipment] = React.useState(true);
-  const [strictRx, setStrictRx] = React.useState(true);
-  const [freeShippingMin, setFreeShippingMin] = React.useState("450");
+  const [suezOnly, setSuezOnly] = useAdminState("settings.suezOnly", true);
+  const [singleShipment, setSingleShipment] = useAdminState("settings.singleShipment", true);
+  const [strictRx, setStrictRx] = useAdminState("settings.strictRx", true);
+  const [freeShippingMin, setFreeShippingMin] = useAdminState("settings.freeShippingMin", "450");
 
   // Payments
-  const [codEnabled, setCodEnabled] = React.useState(true);
-  const [visaEnabled, setVisaEnabled] = React.useState(true);
+  const [codEnabled, setCodEnabled] = useAdminState("settings.codEnabled", true);
+  const [visaEnabled, setVisaEnabled] = useAdminState("settings.visaEnabled", true);
 
   // Security & Sessions
-  const [sessionTimeout, setSessionTimeout] = React.useState("60");
-  const [optional2fa, setOptional2fa] = React.useState(false);
+  const [sessionTimeout, setSessionTimeout] = useAdminState("settings.sessionTimeout", "60");
+  const [optional2fa, setOptional2fa] = useAdminState("settings.optional2fa", false);
   const [sessions, setSessions] =
-    React.useState<ActiveSessionRow[]>(INITIAL_SESSIONS);
-
-  // Integration Config Modal
-  const [configIntegration, setConfigIntegration] = React.useState<
-    string | null
-  >(null);
+    useAdminState<ActiveSessionRow[]>("settings.sessions", INITIAL_SESSIONS);
 
   const pillTabs: { id: SettingsSubTab; label: string }[] = [
     { id: "overview", label: isAr ? "نظرة عامة" : "Overview" },
@@ -552,61 +547,25 @@ export function AdminSettingsView() {
       {/* TAB 6: INTEGRATIONS OVERVIEW */}
       {activeTab === "integrations" ? (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          {[
-            {
-              name: isAr ? "أنظمة نقاط البيع الخارجية (POS)" : "External POS Systems",
-              desc: isAr
-                ? "مزامنة مبيعات ومرتجعات الفروع (فرع الجيش متصل • 3 فروع قيد التهيئة)."
-                : "Branch POS sales & returns sync.",
-              status: isAr ? "متصل جزئياً" : "Partially Connected",
-              variant: "info" as const,
-            },
-            {
-              name: isAr ? "التأمين الطبي والتعاقدات" : "Medical Insurance Providers",
-              desc: isAr
-                ? "أكسا، ميتلايف، نيكست كير، وتعاقدات شركات البترول بالسويس (مراجعة يدوية)."
-                : "Manual CS review workflow.",
-              status: isAr ? "مراجعة يدوية" : "Manual Workflow",
-              variant: "warning" as const,
-            },
-            {
-              name: isAr ? "بوابة الرسائل القصيرة (SMS / OTP)" : "SMS / OTP Gateway",
-              desc: isAr
-                ? "إرسال أكواد التحقق وتتبع الطلبات للعملاء والموظفين."
-                : "Verification OTP & order updates.",
-              status: isAr ? "قيد التهيئة" : "Pending Setup",
-              variant: "secondary" as const,
-            },
-            {
-              name: isAr ? "بوابة الدفع الإلكتروني" : "Online Payment Gateway",
-              desc: isAr
-                ? "تحصيل بطاقات Visa وMastercard بالعملة المصرية (EGP)."
-                : "Visa / Mastercard processing in EGP.",
-              status: isAr ? "قيد التهيئة" : "Pending Setup",
-              variant: "secondary" as const,
-            },
-          ].map((integ) => (
+          {INTEGRATIONS.map((integ) => (
             <Card
-              key={integ.name}
+              key={integ.id}
               className="justify-between gap-3 rounded-xl border border-border bg-card p-5"
             >
               <div className="flex items-start justify-between gap-2">
                 <div>
-                  <p className="text-sm font-bold text-primary">{integ.name}</p>
+                  <p className="text-sm font-bold text-primary">{isAr ? integ.name.ar : integ.name.en}</p>
                   <p className="mt-1 text-xs text-muted-foreground">
-                    {integ.desc}
+                    {isAr ? integ.desc.ar : integ.desc.en}
                   </p>
                 </div>
-                <Badge variant={integ.variant}>{integ.status}</Badge>
+                <Badge variant={integ.variant}>{isAr ? integ.status.ar : integ.status.en}</Badge>
               </div>
               <div className="flex justify-end border-t border-border pt-3">
-                <Button
-                  type="button"
-                  size="xs"
-                  variant="outline"
-                  onClick={() => setConfigIntegration(integ.name)}
-                >
-                  {isAr ? "تفاصيل وإعدادات الربط" : "Configure"}
+                <Button asChild size="xs" variant="outline">
+                  <Link href={`/admin/settings/integrations/${integ.id}`}>
+                    {isAr ? "تفاصيل وإعدادات الربط" : "Configure"}
+                  </Link>
                 </Button>
               </div>
             </Card>
@@ -785,51 +744,6 @@ export function AdminSettingsView() {
           </div>
         </Card>
       ) : null}
-
-      {/* Integration Config Modal */}
-      <Dialog
-        open={Boolean(configIntegration)}
-        onOpenChange={(open) => {
-          if (!open) setConfigIntegration(null);
-        }}
-      >
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle>{configIntegration}</DialogTitle>
-          </DialogHeader>
-          <div className="flex flex-col gap-3 py-2 text-xs">
-            <div className="flex flex-col gap-1.5">
-              <Label>{isAr ? "بيئة التشغيل" : "Environment"}</Label>
-              <Input dir="ltr" defaultValue="Production (Suez Central)" />
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <Label>{isAr ? "عنوان الربط (Endpoint)" : "Endpoint URL"}</Label>
-              <Input
-                dir="ltr"
-                defaultValue="https://api.alomran-pharmacy.eg/v1/integrations"
-              />
-            </div>
-          </div>
-          <DialogFooter>
-            <Button
-              variant="outline"
-              onClick={() => setConfigIntegration(null)}
-            >
-              {isAr ? "إغلاق" : "Close"}
-            </Button>
-            <Button
-              onClick={() => {
-                setConfigIntegration(null);
-                toast.success(
-                  isAr ? "تم حفظ إعدادات التكامل" : "Integration config saved"
-                );
-              }}
-            >
-              {isAr ? "حفظ" : "Save"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
     </div>
   );
 }

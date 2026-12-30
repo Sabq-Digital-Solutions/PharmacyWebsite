@@ -13,7 +13,11 @@ export function PageShell({ children }: PageShellProps) {
     <div className="flex min-h-dvh flex-col bg-background text-foreground">
       <SiteHeader />
       <main className="flex-1">{children}</main>
-      <SiteFooter />
+      {/* Phones follow the app design: no footer, just room for the bottom bar. */}
+      <div className="max-lg:hidden">
+        <SiteFooter />
+      </div>
+      <div aria-hidden className="h-20 lg:hidden" />
       <MobileBottomNav />
       <PharmacyChatbot />
     </div>

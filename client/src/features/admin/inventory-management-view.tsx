@@ -17,6 +17,7 @@ import {
   Truck,
   Warehouse,
 } from "lucide-react";
+import { useSearchParams } from "next/navigation";
 import { useLocale } from "next-intl";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -25,7 +26,6 @@ import { Card } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Progress } from "@/components/ui/progress";
 import {
   Select,
   SelectContent,
@@ -41,16 +41,19 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import { AdminTabBar, type AdminTabOption } from "@/features/admin/admin-tab-bar";
-import { useAdmin } from "@/features/admin/admin-context";
+import { useAdmin, useAdminState } from "@/features/admin/admin-context";
+import {
+  canApproveStock,
+  INITIAL_ADJUSTMENTS,
+  INITIAL_COUNTS,
+  type StockAdjustment,
+  type StockCountSession,
+} from "@/features/admin/inventory/inventory-shared";
+import { InventoryOverview } from "@/features/admin/inventory/inventory-overview";
+import { useRouter } from "@/i18n/navigation";
+import { DetailDescription, DetailFooter, DetailHeader, DetailPage, DetailTitle } from "@/features/admin/forms/detail-page";
+import { RecordNotFound } from "@/features/admin/forms/form-page";
 import type {
   AdminInventoryRecord,
   AdminStockStatus,
@@ -68,58 +71,6 @@ type InventorySubTab =
   | "ledger"
   | "reports";
 
-interface StockCountSession {
-  id: string;
-  code: string;
-  location: string;
-  scope: string;
-  countedItems: number;
-  totalItems: number;
-  varianceUnits: number;
-  assignee: string;
-  status: "in_progress" | "pending_review" | "approved";
-  date: string;
-}
-
-const INITIAL_COUNTS: StockCountSession[] = [
-  {
-    id: "cnt-1",
-    code: "CNT-2026-084",
-    location: "فرع حي الأربعين",
-    scope: "الأدوية الوصفية (Rx)",
-    countedItems: 148,
-    totalItems: 160,
-    varianceUnits: -3,
-    assignee: "أ. كريم حسن",
-    status: "in_progress",
-    date: "2026-12-27",
-  },
-  {
-    id: "cnt-2",
-    code: "CNT-2026-083",
-    location: "فرع شارع الجيش",
-    scope: "العناية بالبشرة والفيتامينات",
-    countedItems: 220,
-    totalItems: 220,
-    varianceUnits: -1,
-    assignee: "د. سارة المنشاوي",
-    status: "pending_review",
-    date: "2026-12-26",
-  },
-  {
-    id: "cnt-3",
-    code: "CNT-2026-081",
-    location: "المخزن المركزي — السويس",
-    scope: "جرد شهري شامل",
-    countedItems: 1482,
-    totalItems: 1482,
-    varianceUnits: 0,
-    assignee: "د. كريم عبد الله",
-    status: "approved",
-    date: "2026-12-20",
-  },
-];
-
 const MOVEMENT_LEDGER = [
   { id: "mv-1", time: "2026-12-27 14:10", product: "بنادول إكسترا 500 مجم", location: "فرع شارع الجيش", type: "صرف طلب إلكتروني", ref: "#ORD-9415", delta: -2, balance: 48, actor: "النظام الآلي" },
   { id: "mv-2", time: "2026-12-27 13:05", product: "بخاخ فينتولين 100 مكجم", location: "المخزن المركزي", type: "تحويل صادر", ref: "TRF-2026-0412", delta: -20, balance: 240, actor: "أ. كريم حسن" },
@@ -127,100 +78,36 @@ const MOVEMENT_LEDGER = [
   { id: "mv-4", time: "2026-12-27 09:15", product: "غسول إيفاكلار 400 مل", location: "فرع بورتوفيق", type: "تسوية جرد", ref: "ADJ-2026-019", delta: +4, balance: 14, actor: "د. محمود عمران" },
 ];
 
-export function AdminInventoryManagementView() {
+export function AdminInventoryManagementView({ recordId }: { recordId?: string } = {}) {
   const locale = useLocale() as Locale;
   const isAr = locale === "ar";
   const {
+    staff,
     inventory,
     transfers,
     branches,
-    users,
     adjustStock,
-    createTransfer,
     updateTransferStatus,
   } = useAdmin();
 
-  const [activeTab, setActiveTab] = React.useState<InventorySubTab>("stock");
+  const searchParams = useSearchParams();
+  const router = useRouter();
+  const [adjustments, setAdjustments] = useAdminState<StockAdjustment[]>(
+    "inventory.adjustments",
+    INITIAL_ADJUSTMENTS,
+  );
+  const [activeTab, setActiveTab] = React.useState<InventorySubTab>(() => {
+    const tab = searchParams.get("tab");
+    return tab === "stock" || tab === "transfers" || tab === "adjustments" || tab === "counts" ? tab : "overview";
+  });
   const [search, setSearch] = React.useState("");
   const [locFilter, setLocFilter] = React.useState("all");
   const [statusFilter, setStatusFilter] = React.useState("all");
   const [lowOnly, setLowOnly] = React.useState(false);
 
-  const [counts, setCounts] = React.useState<StockCountSession[]>(INITIAL_COUNTS);
-  const [detailsRec, setDetailsRec] = React.useState<AdminInventoryRecord | null>(null);
-
-  // Adjustment modal
-  const [adjTarget, setAdjTarget] = React.useState<AdminInventoryRecord | null>(null);
-  const [adjDelta, setAdjDelta] = React.useState("10");
-  const [adjReason, setAdjReason] = React.useState("جرد دوري وتسوية رصيد");
-
-  // Transfer modal
-  const [trOpen, setTrOpen] = React.useState(false);
-  const [trFrom, setTrFrom] = React.useState("المخزن المركزي — السويس");
-  const [trTo, setTrTo] = React.useState("فرع حي الأربعين");
-  const [trUnits, setTrUnits] = React.useState("50");
-  const [trNotes, setTrNotes] = React.useState("");
-  const [trRecordId, setTrRecordId] = React.useState("");
-
-  // New Stock Count modal
-  const [countOpen, setCountOpen] = React.useState(false);
-  const [countLoc, setCountLoc] = React.useState("فرع مدينة فيصل");
-  const [countScope, setCountScope] = React.useState("جميع الأصناف النشطة");
-  const [countAssignee, setCountAssignee] = React.useState("د. محمود عمران");
-
-  const sourceId = branches.find((b) => b.name === trFrom)?.id;
-  const sourceRecords = inventory.filter((r) => r.locationId === sourceId);
-  const transferRecord = sourceRecords.find((r) => r.id === trRecordId);
-
-  const handleCreateTransfer = () => {
-    const units = Number(trUnits);
-    if (trFrom === trTo) {
-      toast.error(isAr ? "موقع الإرسال والاستلام لازم يكونوا مختلفين" : "Source and destination must differ");
-      return;
-    }
-    if (!transferRecord) {
-      toast.error(isAr ? "اختار الصنف المطلوب تحويله" : "Select the product to transfer");
-      return;
-    }
-    if (!Number.isInteger(units) || units <= 0 || units > transferRecord.availableQty) {
-      toast.error(
-        isAr
-          ? `الكمية لازم تكون من 1 إلى ${transferRecord.availableQty}`
-          : `Units must be between 1 and ${transferRecord.availableQty}`
-      );
-      return;
-    }
-    createTransfer({
-      fromLocation: trFrom,
-      toLocation: trTo,
-      productName: transferRecord.productName,
-      itemsCount: 1,
-      totalUnits: units,
-      requestedBy: "د. محمود عمران",
-      notes: trNotes,
-    });
-    setTrOpen(false);
-    setTrRecordId("");
-    setTrNotes("");
-    setActiveTab("transfers");
-    toast.success(isAr ? "تم إنشاء طلب التحويل" : "Transfer created");
-  };
-
-  const handleApplyAdjustment = () => {
-    if (!adjTarget) return;
-    const delta = Number(adjDelta);
-    if (!Number.isInteger(delta) || delta === 0 || adjTarget.physicalQty + delta < 0) {
-      toast.error(isAr ? "أدخل فرق صحيح لا يجعل الرصيد بالسالب" : "Enter a non-zero delta that keeps stock at or above zero");
-      return;
-    }
-    if (!adjReason.trim()) {
-      toast.error(isAr ? "سبب التسوية مطلوب" : "Adjustment reason is required");
-      return;
-    }
-    adjustStock(adjTarget.id, delta, adjReason.trim());
-    toast.success(isAr ? "تمت تسوية الرصيد وتسجيلها بالتدقيق" : "Balance adjusted");
-    setAdjTarget(null);
-  };
+  const [counts, setCounts] = useAdminState<StockCountSession[]>("inventory.counts", INITIAL_COUNTS);
+  const detailsRec = recordId ? (inventory.find((item) => item.id === recordId) ?? null) : null;
+  const setDetailsRec = (next: AdminInventoryRecord | null) => router.push(next ? `/admin/inventory/stock/${next.id}` : "/admin/inventory?tab=stock");
 
   const tabs: AdminTabOption<InventorySubTab>[] = [
     { id: "overview", label: isAr ? "نظرة عامة" : "Overview", icon: LayoutGrid },
@@ -259,6 +146,8 @@ export function AdminInventoryManagementView() {
   };
 
   const transferBadge = (s: AdminTransferStatus) => {
+    if (s === "draft")
+      return <Badge variant="outline">{isAr ? "مسودة" : "Draft"}</Badge>;
     if (s === "pending_approval")
       return <Badge variant="warning">{isAr ? "بانتظار الموافقة" : "Pending Approval"}</Badge>;
     if (s === "approved")
@@ -269,6 +158,44 @@ export function AdminInventoryManagementView() {
       return <Badge variant="success">{isAr ? "تم الاستلام" : "Received"}</Badge>;
     return <Badge variant="destructive">{isAr ? "مرفوض" : "Rejected"}</Badge>;
   };
+
+  if (recordId) {
+    if (!detailsRec) return <RecordNotFound back={{ href: "/admin/inventory?tab=stock", label: isAr ? "أرصدة المخزون" : "Back to stock" }} />;
+    return (
+      <>
+      <DetailPage back={{ href: "/admin/inventory?tab=stock", label: isAr ? "أرصدة المخزون" : "Back to stock" }}>
+          <DetailHeader>
+            <DetailTitle>{detailsRec?.productName}</DetailTitle>
+            <DetailDescription className="font-mono">
+              {detailsRec?.barcode} • {detailsRec?.locationName}
+            </DetailDescription>
+          </DetailHeader>
+          {detailsRec ? (
+            <div className="grid grid-cols-2 gap-3 text-xs">
+              <div className="rounded-lg border border-border p-3">
+                <span className="text-muted-foreground">{isAr ? "الكمية الفعلية" : "Physical"}</span>
+                <p className="mt-1 font-mono text-lg font-bold text-primary">{detailsRec.physicalQty}</p>
+              </div>
+              <div className="rounded-lg border border-border p-3">
+                <span className="text-muted-foreground">{isAr ? "المتاحة" : "Available"}</span>
+                <p className="mt-1 font-mono text-lg font-bold text-success">{detailsRec.availableQty}</p>
+              </div>
+              <div className="rounded-lg border border-border p-3">
+                <span className="text-muted-foreground">{isAr ? "رقم التشغيلة" : "Batch"}</span>
+                <p className="mt-1 font-mono font-bold">{detailsRec.batchNumber}</p>
+              </div>
+              <div className="rounded-lg border border-border p-3">
+                <span className="text-muted-foreground">{isAr ? "تاريخ الانتهاء" : "Expiry"}</span>
+                <p className="mt-1 font-mono font-bold">{detailsRec.expiryDate}</p>
+              </div>
+            </div>
+          ) : null}
+          <DetailFooter>
+          </DetailFooter>
+      </DetailPage>
+      </>
+    );
+  }
 
   return (
     <div className="mx-auto flex max-w-350 flex-col gap-5">
@@ -285,32 +212,51 @@ export function AdminInventoryManagementView() {
             </span>
           </div>
           <h1 className="text-2xl leading-8 font-bold text-primary">
-            {isAr ? "مخزون الفروع والمخزن المركزي" : "Branch & Warehouse Inventory"}
+            {activeTab === "overview"
+              ? isAr ? "إدارة المخزون" : "Inventory Management"
+              : isAr ? "مخزون الفروع والمخزن المركزي" : "Branch & Warehouse Inventory"}
           </h1>
           <p className="text-xs text-muted-foreground sm:text-sm">
-            {isAr
+            {activeTab === "overview"
+              ? isAr
+                ? "نظرة تشغيلية شاملة على أرصدة المخزن المركزي والفروع، الكميات المحجوزة، التشغيلات، والتحويلات الجارية."
+                : "Operational view of warehouse and branch balances, reservations, batches and running transfers."
+              : isAr
               ? "عرض تفصيلي للأرصدة الفعلية، المحجوزة للطلبات، المتاحة للتخصيص، والكميات قيد النقل لكل موقع بشكل مستقل."
               : "Detailed physical, reserved, available, and in-transfer stock balances across Suez locations."}
           </p>
         </div>
 
         <div className="flex shrink-0 flex-wrap items-center gap-2.5">
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className="h-9 gap-1.5 bg-card px-4"
-            onClick={() => toast.success(isAr ? "تم تصدير أرصدة المخزون" : "Balances exported")}
-          >
-            <Download className="size-4" />
-            <span>{isAr ? "تصدير الأرصدة" : "Export Stock"}</span>
-          </Button>
+          {activeTab === "overview" ? (
+            <>
+              <Button type="button" variant="outline" size="sm" className="h-9 gap-1.5 bg-card px-4" onClick={() => router.push("/admin/inventory/counts/new")}>
+                <ClipboardCheck className="size-4" />
+                <span>{isAr ? "بدء جرد" : "Start count"}</span>
+              </Button>
+              <Button type="button" variant="outline" size="sm" className="h-9 gap-1.5 bg-card px-4" onClick={() => router.push("/admin/inventory/adjustments/new")}>
+                <SlidersHorizontal className="size-4" />
+                <span>{isAr ? "تسوية مخزون" : "Adjust stock"}</span>
+              </Button>
+            </>
+          ) : (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="h-9 gap-1.5 bg-card px-4"
+              onClick={() => toast.success(isAr ? "تم تصدير أرصدة المخزون" : "Balances exported")}
+            >
+              <Download className="size-4" />
+              <span>{isAr ? "تصدير الأرصدة" : "Export Stock"}</span>
+            </Button>
+          )}
           <Button
             type="button"
             variant="default"
             size="sm"
             className="h-9 gap-1.5 px-4 font-semibold"
-            onClick={() => setTrOpen(true)}
+            onClick={() => router.push("/admin/inventory/transfers/new")}
           >
             <ArrowLeftRight className="size-4" />
             <span>{isAr ? "تحويل مخزون" : "Transfer Stock"}</span>
@@ -322,50 +268,7 @@ export function AdminInventoryManagementView() {
       <AdminTabBar tabs={tabs} value={activeTab} onChange={setActiveTab} />
 
       {/* TAB 1: INVENTORY OVERVIEW */}
-      {activeTab === "overview" ? (
-        <div className="flex flex-col gap-4">
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-            {[
-              { label: isAr ? "إجمالي الوحدات الفعلية" : "Physical Units", val: "15,073", cls: "text-primary" },
-              { label: isAr ? "المتاحة للتخصيص" : "Available", val: "14,676", cls: "text-success" },
-              { label: isAr ? "المحجوزة للطلبات" : "Reserved", val: "312", cls: "text-info" },
-              { label: isAr ? "قيد التحويل" : "In-Transfer", val: "85", cls: "text-primary" },
-              { label: isAr ? "أصناف دون الحد الأدنى" : "Low Stock", val: "14", cls: "text-warning" },
-              { label: isAr ? "تشغيلات تنتهي قريبًا" : "Expiring Soon", val: "9", cls: "text-destructive" },
-            ].map((k) => (
-              <Card key={k.label} className="gap-1 rounded-xl border border-border bg-card p-4">
-                <span className="text-[11px] text-muted-foreground">{k.label}</span>
-                <span className={`font-mono text-xl font-bold ${k.cls}`}>{k.val}</span>
-              </Card>
-            ))}
-          </div>
-
-          <Card className="gap-4 rounded-xl border border-border bg-card p-5">
-            <h2 className="text-base font-bold text-primary">
-              {isAr ? "توزيع الأرصدة عبر مواقع السويس" : "Stock Distribution Across Suez Locations"}
-            </h2>
-            <div className="flex flex-col gap-3">
-              {[
-                { name: "المخزن المركزي — السويس (WH-SUZ-00)", units: 9420, pct: 62 },
-                { name: "فرع شارع الجيش (BR-SUZ-01)", units: 2180, pct: 15 },
-                { name: "فرع حي الأربعين (BR-SUZ-02)", units: 1640, pct: 11 },
-                { name: "فرع مدينة فيصل (BR-SUZ-03)", units: 1210, pct: 8 },
-                { name: "فرع بورتوفيق (BR-SUZ-04)", units: 623, pct: 4 },
-              ].map((loc) => (
-                <div key={loc.name} className="flex flex-col gap-1.5 text-xs">
-                  <div className="flex justify-between font-semibold">
-                    <span className="text-primary">{loc.name}</span>
-                    <span className="font-mono text-muted-foreground">
-                      {loc.units.toLocaleString()} {isAr ? "وحدة" : "units"} ({loc.pct}%)
-                    </span>
-                  </div>
-                  <Progress value={loc.pct} className="h-2" />
-                </div>
-              ))}
-            </div>
-          </Card>
-        </div>
-      ) : null}
+      {activeTab === "overview" ? <InventoryOverview isAr={isAr} onOpenTab={setActiveTab} /> : null}
 
       {/* TAB 2: BRANCH & CENTRAL STOCK */}
       {activeTab === "stock" ? (
@@ -499,10 +402,7 @@ export function AdminInventoryManagementView() {
                             type="button"
                             variant="secondary"
                             size="xs"
-                            onClick={() => {
-                              setAdjTarget(rec);
-                              setAdjDelta("10");
-                            }}
+                            onClick={() => router.push(`/admin/inventory/adjustments/new?record=${rec.id}`)}
                           >
                             {isAr ? "تسوية" : "Adjust"}
                           </Button>
@@ -531,7 +431,7 @@ export function AdminInventoryManagementView() {
                   : "Pending Approval → Approved → Dispatched → In Transit → Received & Discrepancy Review."}
               </p>
             </div>
-            <Button type="button" size="sm" onClick={() => setTrOpen(true)} className="gap-1.5">
+            <Button type="button" size="sm" onClick={() => router.push("/admin/inventory/transfers/new")} className="gap-1.5">
               <ArrowLeftRight className="size-4" />
               <span>{isAr ? "إنشاء تحويل جديد" : "New Transfer"}</span>
             </Button>
@@ -564,12 +464,19 @@ export function AdminInventoryManagementView() {
                     <TableCell className="text-xs">{tr.requestedBy}</TableCell>
                     <TableCell>{transferBadge(tr.status)}</TableCell>
                     <TableCell>
-                      {tr.status === "pending_approval" ? (
+                      {tr.status === "draft" ? (
+                        <Button type="button" size="xs" variant="outline" onClick={() => { updateTransferStatus(tr.id, "pending_approval"); toast.success(isAr ? "تم إرسال التحويل للموافقة" : "Sent for approval"); }}>
+                          {isAr ? "إرسال للموافقة" : "Send"}
+                        </Button>
+                      ) : tr.status === "pending_approval" ? (
                         <Button type="button" size="xs" onClick={() => { updateTransferStatus(tr.id, "approved"); toast.success(isAr ? "تمت الموافقة على التحويل" : "Approved"); }}>
                           {isAr ? "اعتماد التحويل" : "Approve"}
                         </Button>
                       ) : tr.status === "approved" ? (
-                        <Button type="button" size="xs" variant="accent" className="gap-1" onClick={() => { updateTransferStatus(tr.id, "in_transit"); toast.info(isAr ? "تم صرف الشحنة وبدء النقل" : "Dispatched"); }}>
+                        <Button type="button" size="xs" variant="accent" className="gap-1" onClick={() => {
+                          if (updateTransferStatus(tr.id, "in_transit")) toast.info(isAr ? "تم صرف الشحنة وبدء النقل" : "Dispatched");
+                          else toast.error(isAr ? "رصيد المصدر لا يكفي لصرف التحويل" : "Not enough stock at the source");
+                        }}>
                           <Truck className="size-3.5" />
                           <span>{isAr ? "صرف وبدء النقل" : "Dispatch"}</span>
                         </Button>
@@ -601,6 +508,50 @@ export function AdminInventoryManagementView() {
               </p>
             </div>
           </div>
+          {adjustments.length > 0 ? (
+            <ul className="flex flex-col gap-2">
+              {adjustments.map((adj) => (
+                <li key={adj.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border p-3 text-xs">
+                  <div>
+                    <p className="font-bold text-primary">
+                      <span dir="ltr" className="font-mono">{adj.reference}</span> • {adj.productName}
+                    </p>
+                    <p className="text-muted-foreground">
+                      {adj.locationName} • <span dir="ltr">{adj.delta > 0 ? `+${adj.delta}` : adj.delta}</span> • {adj.reason} • {adj.createdBy}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Badge variant={adj.status === "executed" ? "success" : adj.status === "draft" ? "outline" : "warning"}>
+                      {adj.status === "executed" ? (isAr ? "منفذة" : "Executed") : adj.status === "draft" ? (isAr ? "مسودة" : "Draft") : isAr ? "بانتظار الموافقة" : "Pending"}
+                    </Badge>
+                    {adj.status === "draft" ? (
+                      <Button type="button" size="xs" variant="outline" onClick={() => setAdjustments((prev) => prev.map((row) => (row.id === adj.id ? { ...row, status: "pending_approval" } : row)))}>
+                        {isAr ? "إرسال للموافقة" : "Send"}
+                      </Button>
+                    ) : adj.status === "pending_approval" && canApproveStock(staff.role) ? (
+                      <Button
+                        type="button"
+                        size="xs"
+                        variant="success"
+                        onClick={() => {
+                          const record = inventory.find((r) => r.id === adj.inventoryId);
+                          if (!record || record.physicalQty + adj.delta < 0) {
+                            toast.error(isAr ? "الرصيد الحالي لا يسمح بتنفيذ التسوية" : "Current stock cannot absorb this adjustment");
+                            return;
+                          }
+                          adjustStock(adj.inventoryId, adj.delta, adj.reason);
+                          setAdjustments((prev) => prev.map((row) => (row.id === adj.id ? { ...row, status: "executed" } : row)));
+                          toast.success(isAr ? "تم اعتماد التسوية" : "Adjustment approved");
+                        }}
+                      >
+                        {isAr ? "اعتماد وتنفيذ" : "Approve"}
+                      </Button>
+                    ) : null}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          ) : null}
           <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
             {inventory.map((rec) => (
               <div key={rec.id} className="flex items-center justify-between gap-3 rounded-xl border border-border bg-background p-4">
@@ -610,7 +561,7 @@ export function AdminInventoryManagementView() {
                     {rec.locationName} • {isAr ? "الرصيد:" : "Qty:"} {rec.physicalQty}
                   </p>
                 </div>
-                <Button type="button" size="xs" variant="outline" onClick={() => { setAdjTarget(rec); setAdjDelta("10"); }}>
+                <Button type="button" size="xs" variant="outline" onClick={() => router.push(`/admin/inventory/adjustments/new?record=${rec.id}`)}>
                   {isAr ? "إنشاء تسوية" : "Create Adjustment"}
                 </Button>
               </div>
@@ -629,7 +580,7 @@ export function AdminInventoryManagementView() {
                 {isAr ? "إنشاء وتنفيذ ومراجعة واعتماد الجرد الفعلي للفروع والمخزن المركزي." : "Create, execute, review, and approve physical stock counts."}
               </p>
             </div>
-            <Button type="button" size="sm" className="gap-1.5" onClick={() => setCountOpen(true)}>
+            <Button type="button" size="sm" className="gap-1.5" onClick={() => router.push("/admin/inventory/counts/new")}>
               <Plus className="size-4" />
               <span>{isAr ? "إنشاء عملية جرد" : "New Stock Count"}</span>
             </Button>
@@ -663,7 +614,7 @@ export function AdminInventoryManagementView() {
                     <TableCell className="text-xs">{c.assignee}</TableCell>
                     <TableCell>
                       <Badge variant={c.status === "approved" ? "success" : c.status === "pending_review" ? "warning" : "info"}>
-                        {c.status === "approved" ? (isAr ? "معتمد" : "Approved") : c.status === "pending_review" ? (isAr ? "بانتظار الاعتماد" : "Pending Review") : isAr ? "جاري التنفيذ" : "In Progress"}
+                        {c.status === "draft" ? (isAr ? "مسودة" : "Draft") : c.status === "approved" ? (isAr ? "معتمد" : "Approved") : c.status === "pending_review" ? (isAr ? "بانتظار الاعتماد" : "Pending Review") : isAr ? "جاري التنفيذ" : "In Progress"}
                       </Badge>
                     </TableCell>
                     <TableCell>
@@ -676,14 +627,16 @@ export function AdminInventoryManagementView() {
                             setCounts((prev) =>
                               prev.map((row) =>
                                 row.id === c.id
-                                  ? { ...row, countedItems: row.totalItems, status: row.status === "in_progress" ? "pending_review" : "approved" }
+                                  ? row.status === "draft"
+                                    ? { ...row, status: "in_progress" }
+                                    : { ...row, countedItems: row.totalItems, status: row.status === "in_progress" ? "pending_review" : "approved" }
                                   : row
                               )
                             );
                             toast.success(isAr ? "تم تحديث مرحلة الجرد" : "Stock count updated");
                           }}
                         >
-                          {c.status === "in_progress" ? (isAr ? "إرسال للمراجعة" : "Submit") : isAr ? "اعتماد الجرد" : "Approve"}
+                          {c.status === "draft" ? (isAr ? "بدء الجرد" : "Start") : c.status === "in_progress" ? (isAr ? "إرسال للمراجعة" : "Submit") : isAr ? "اعتماد الجرد" : "Approve"}
                         </Button>
                       ) : (
                         <span className="text-xs text-muted-foreground">—</span>
@@ -816,186 +769,6 @@ export function AdminInventoryManagementView() {
         </div>
       ) : null}
 
-      {/* Branch Stock Details Dialog */}
-      <Dialog open={Boolean(detailsRec)} onOpenChange={(o) => !o && setDetailsRec(null)}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle>{detailsRec?.productName}</DialogTitle>
-            <DialogDescription className="font-mono">
-              {detailsRec?.barcode} • {detailsRec?.locationName}
-            </DialogDescription>
-          </DialogHeader>
-          {detailsRec ? (
-            <div className="grid grid-cols-2 gap-3 text-xs">
-              <div className="rounded-lg border border-border p-3">
-                <span className="text-muted-foreground">{isAr ? "الكمية الفعلية" : "Physical"}</span>
-                <p className="mt-1 font-mono text-lg font-bold text-primary">{detailsRec.physicalQty}</p>
-              </div>
-              <div className="rounded-lg border border-border p-3">
-                <span className="text-muted-foreground">{isAr ? "المتاحة" : "Available"}</span>
-                <p className="mt-1 font-mono text-lg font-bold text-success">{detailsRec.availableQty}</p>
-              </div>
-              <div className="rounded-lg border border-border p-3">
-                <span className="text-muted-foreground">{isAr ? "رقم التشغيلة" : "Batch"}</span>
-                <p className="mt-1 font-mono font-bold">{detailsRec.batchNumber}</p>
-              </div>
-              <div className="rounded-lg border border-border p-3">
-                <span className="text-muted-foreground">{isAr ? "تاريخ الانتهاء" : "Expiry"}</span>
-                <p className="mt-1 font-mono font-bold">{detailsRec.expiryDate}</p>
-              </div>
-            </div>
-          ) : null}
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setDetailsRec(null)}>
-              {isAr ? "إغلاق" : "Close"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      {/* Stock Adjustment Dialog */}
-      <Dialog open={Boolean(adjTarget)} onOpenChange={(o) => !o && setAdjTarget(null)}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle>{isAr ? "تسوية رصيد المخزون" : "Adjust Stock Balance"}</DialogTitle>
-            <DialogDescription>{adjTarget?.productName} — {adjTarget?.locationName}</DialogDescription>
-          </DialogHeader>
-          <div className="flex flex-col gap-3 py-2">
-            <div className="flex flex-col gap-1.5">
-              <Label>{isAr ? "الفرق (+ زيادة أو - خصم)" : "Delta (+ or -)"}</Label>
-              <Input type="number" value={adjDelta} onChange={(e) => setAdjDelta(e.target.value)} />
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <Label>{isAr ? "سبب التسوية" : "Reason"}</Label>
-              <Input value={adjReason} onChange={(e) => setAdjReason(e.target.value)} />
-            </div>
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setAdjTarget(null)}>{isAr ? "إلغاء" : "Cancel"}</Button>
-            <Button onClick={handleApplyAdjustment}>
-              {isAr ? "تأكيد التسوية" : "Apply Adjustment"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      {/* Create Transfer Dialog */}
-      <Dialog open={trOpen} onOpenChange={setTrOpen}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle>{isAr ? "إنشاء تحويل مخزون جديد" : "Create Stock Transfer"}</DialogTitle>
-          </DialogHeader>
-          <div className="flex flex-col gap-3 py-2">
-            <div className="flex flex-col gap-1.5">
-              <Label>{isAr ? "من موقع" : "From Location"}</Label>
-              <Select value={trFrom} onValueChange={setTrFrom}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  {branches.map((b) => (<SelectItem key={b.id} value={b.name}>{b.name}</SelectItem>))}
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <Label>{isAr ? "إلى موقع" : "To Location"}</Label>
-              <Select value={trTo} onValueChange={setTrTo}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  {branches.map((b) => (<SelectItem key={b.id} value={b.name}>{b.name}</SelectItem>))}
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <Label>{isAr ? "الصنف" : "Product"}</Label>
-              <Select value={trRecordId} onValueChange={setTrRecordId}>
-                <SelectTrigger>
-                  <SelectValue placeholder={isAr ? "اختار الصنف من موقع الإرسال" : "Pick a product from the source"} />
-                </SelectTrigger>
-                <SelectContent>
-                  {sourceRecords.map((r) => (
-                    <SelectItem key={r.id} value={r.id}>
-                      {r.productName} ({r.availableQty})
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <Label>{isAr ? "إجمالي الوحدات" : "Total Units"}</Label>
-              <Input type="number" value={trUnits} onChange={(e) => setTrUnits(e.target.value)} />
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <Label>{isAr ? "ملاحظات التحويل" : "Notes"}</Label>
-              <Input value={trNotes} onChange={(e) => setTrNotes(e.target.value)} placeholder="تعويض نواقص..." />
-            </div>
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setTrOpen(false)}>{isAr ? "إلغاء" : "Cancel"}</Button>
-            <Button onClick={handleCreateTransfer}>
-              {isAr ? "إنشاء التحويل" : "Create Transfer"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      {/* Create Stock Count Dialog */}
-      <Dialog open={countOpen} onOpenChange={setCountOpen}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle>{isAr ? "إنشاء عملية جرد مخزون جديدة" : "New Stock Count"}</DialogTitle>
-          </DialogHeader>
-          <div className="flex flex-col gap-3 py-2">
-            <div className="flex flex-col gap-1.5">
-              <Label>{isAr ? "الموقع / الفرع" : "Location"}</Label>
-              <Select value={countLoc} onValueChange={setCountLoc}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  {branches.map((b) => (<SelectItem key={b.id} value={b.name}>{b.name}</SelectItem>))}
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <Label>{isAr ? "نطاق الأصناف" : "Scope"}</Label>
-              <Input value={countScope} onChange={(e) => setCountScope(e.target.value)} />
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <Label>{isAr ? "المسؤول عن الجرد" : "Assignee"}</Label>
-              <Select value={countAssignee} onValueChange={setCountAssignee}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  {users.map((u) => (<SelectItem key={u.id} value={u.name}>{u.name}</SelectItem>))}
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setCountOpen(false)}>{isAr ? "إلغاء" : "Cancel"}</Button>
-            <Button
-              disabled={!countScope.trim()}
-              onClick={() => {
-                setCounts((prev) => [
-                  {
-                    id: `cnt-${prev.length + 10}`,
-                    code: `CNT-2026-0${85 + prev.length}`,
-                    location: countLoc,
-                    scope: countScope,
-                    countedItems: 0,
-                    totalItems: 180,
-                    varianceUnits: 0,
-                    assignee: countAssignee,
-                    status: "in_progress",
-                    date: "2026-12-27",
-                  },
-                  ...prev,
-                ]);
-                setCountOpen(false);
-                toast.success(isAr ? "تم إنشاء جلسة الجرد" : "Count session created");
-              }}
-            >
-              {isAr ? "بدء الجرد" : "Start Count"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
     </div>
   );
 }

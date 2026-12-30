@@ -5,6 +5,7 @@ import {
   SEED_ADDRESSES,
   SEED_NOTIFICATIONS,
   SEED_ORDERS,
+  SEED_PRODUCTS,
   SEED_REMINDERS,
 } from "@/data/seed";
 import type {
@@ -41,6 +42,20 @@ interface StorefrontContextValue {
   deleteReminder: (id: string) => void;
   markNotificationRead: (id: string) => void;
   markAllNotificationsRead: () => void;
+  /** Records a submitted service request so the customer can find its reference. */
+  addServiceRequest: (request: ServiceRequestNotice) => void;
+}
+
+interface ServiceRequestNotice {
+  type: "prescription" | "insurance";
+  reference: string;
+  detail: { ar: string; en: string };
+}
+
+/** Cart lines never exceed the units in stock. */
+function clampToStock(productId: string, quantity: number) {
+  const product = SEED_PRODUCTS.find((p) => p.id === productId);
+  return product ? Math.min(quantity, product.stockQuantity) : quantity;
 }
 
 type CartItemAnnotation = Pick<
@@ -87,14 +102,14 @@ export function StorefrontProvider({
     (productId = "prod-amoun-painkiller", quantity = 1) => {
       setCartItems((prev) => {
         const existing = prev.find((i) => i.productId === productId);
+        const next = clampToStock(productId, (existing?.quantity ?? 0) + quantity);
+        if (next <= 0) return prev;
         if (existing) {
           return prev.map((i) =>
-            i.productId === productId
-              ? { ...i, quantity: i.quantity + quantity }
-              : i
+            i.productId === productId ? { ...i, quantity: next } : i
           );
         }
-        return [...prev, { productId, quantity }];
+        return [...prev, { productId, quantity: next }];
       });
     },
     []
@@ -107,7 +122,11 @@ export function StorefrontProvider({
         return;
       }
       setCartItems((prev) =>
-        prev.map((i) => (i.productId === productId ? { ...i, quantity } : i))
+        prev.map((i) =>
+          i.productId === productId
+            ? { ...i, quantity: clampToStock(productId, quantity) }
+            : i
+        )
       );
     },
     []
@@ -178,6 +197,26 @@ export function StorefrontProvider({
       return newOrder;
     },
     [orders.length]
+  );
+
+  const addServiceRequest = React.useCallback(
+    ({ type, reference, detail }: ServiceRequestNotice) => {
+      setNotifications((prev) => [
+        {
+          id: `notif-${reference}-${prev.length}`,
+          title:
+            type === "prescription"
+              ? { ar: `تم استلام الروشتة ${reference}`, en: `Prescription ${reference} received` }
+              : { ar: `تم استلام طلب التأمين ${reference}`, en: `Insurance request ${reference} received` },
+          body: detail,
+          createdAt: "الآن / Just now",
+          type,
+          read: false,
+        },
+        ...prev,
+      ]);
+    },
+    []
   );
 
   const addAddress = React.useCallback((address: Omit<SavedAddress, "id">) => {
@@ -275,6 +314,7 @@ export function StorefrontProvider({
       deleteReminder,
       markNotificationRead,
       markAllNotificationsRead,
+      addServiceRequest,
     }),
     [
       cartItems,
@@ -302,6 +342,7 @@ export function StorefrontProvider({
       deleteReminder,
       markNotificationRead,
       markAllNotificationsRead,
+      addServiceRequest,
     ]
   );
 

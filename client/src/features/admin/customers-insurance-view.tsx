@@ -24,6 +24,7 @@ import {
   Users,
   XCircle,
 } from "lucide-react";
+import { useSearchParams } from "next/navigation";
 import { useLocale } from "next-intl";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -48,16 +49,17 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import {
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import { AdminTabBar, type AdminTabOption } from "@/features/admin/admin-tab-bar";
-import { useAdmin } from "@/features/admin/admin-context";
-import { SEED_INSURANCE_PARTNERS, SEED_SUEZ_DISTRICTS } from "@/data/seed";
+import { useAdmin, useAdminState } from "@/features/admin/admin-context";
+import {
+  getCustomerAddresses,
+  INITIAL_FOLLOWUPS,
+  type FollowUpTask,
+} from "@/features/admin/customers/customer-shared";
+import { Link, useRouter } from "@/i18n/navigation";
+import {  } from "@/data/seed";
+import { DetailFooter, DetailHeader, DetailPage, DetailTitle } from "@/features/admin/forms/detail-page";
+import { RecordNotFound } from "@/features/admin/forms/form-page";
 import type {
   AdminCustomer,
   AdminInsuranceClaim,
@@ -82,79 +84,25 @@ type ProfileModalTab =
   | "activity"
   | "notes";
 
-interface FollowUpTask {
-  id: string;
-  customerName: string;
-  customerPhone: string;
-  reason: string;
-  channel: string;
-  assignee: string;
-  dueLabel: string;
-  status: "open" | "in_progress" | "done";
-  priority: "high" | "normal";
-}
-
-const INITIAL_FOLLOWUPS: FollowUpTask[] = [
-  {
-    id: "FU-201",
-    customerName: "أحمد عبد الله محمود",
-    customerPhone: "01012345678",
-    reason: "تأكيد عنوان التوصيل التفصيلي في حي فيصل — السويس",
-    channel: "مكالمة هاتفية",
-    assignee: "إيمان خالد",
-    dueLabel: "اليوم • 03:00 م",
-    status: "open",
-    priority: "high",
-  },
-  {
-    id: "FU-202",
-    customerName: "منى السيد إبراهيم",
-    customerPhone: "01223456789",
-    reason: "طلب إعادة رفع صورة واضحة لوجه بطاقة التأمين (NextCare)",
-    channel: "واتساب الصيدلية",
-    assignee: "إيمان خالد",
-    dueLabel: "اليوم • 04:30 م",
-    status: "in_progress",
-    priority: "high",
-  },
-  {
-    id: "FU-203",
-    customerName: "خالد محمد حسن (زائر)",
-    customerPhone: "01198765432",
-    reason: "مراجعة تطابق رقم الجوال مع حساب مسجل سابق قبل الربط",
-    channel: "مراجعة داخلية",
-    assignee: "د. سارة المنشاوي",
-    dueLabel: "اليوم • 06:00 م",
-    status: "open",
-    priority: "normal",
-  },
-  {
-    id: "FU-204",
-    customerName: "سلمى طارق فؤاد",
-    customerPhone: "01066554433",
-    reason: "استفسار حول توفر بديل مكافئ لبخاخ الحساسية",
-    channel: "مكالمة صيدلي",
-    assignee: "د. محمد حسن",
-    dueLabel: "أمس • مكتمل",
-    status: "done",
-    priority: "normal",
-  },
-];
-
-export function AdminCustomersInsuranceView() {
+export function AdminCustomersInsuranceView({ customerId, claimId }: { customerId?: string; claimId?: string } = {}) {
   const locale = useLocale() as Locale;
   const isAr = locale === "ar";
   const {
     customers,
     orders,
     insuranceClaims,
-    addCustomer,
-    users,
     linkGuestCustomer,
     updateInsuranceStatus,
   } = useAdmin();
 
-  const [activeTab, setActiveTab] = React.useState<CustomersSubTab>("overview");
+  const searchParams = useSearchParams();
+  const router = useRouter();
+  const [activeTab, setActiveTab] = React.useState<CustomersSubTab>(() => {
+    const tab = searchParams.get("tab");
+    return tab === "directory" || tab === "followup" || tab === "guests" || tab === "insurance"
+      ? tab
+      : "overview";
+  });
   const [periodFilter, setPeriodFilter] = React.useState("30d");
   const [typeFilter, setTypeFilter] = React.useState("all");
   const [statusFilter, setStatusFilter] = React.useState("all");
@@ -162,21 +110,14 @@ export function AdminCustomersInsuranceView() {
   const [claimStatusFilter, setClaimStatusFilter] = React.useState("all");
 
   // Modals
-  const [addOpen, setAddOpen] = React.useState(false);
-  const [cName, setCName] = React.useState("");
-  const [cPhone, setCPhone] = React.useState("");
-  const [cEmail, setCEmail] = React.useState("");
-  const [cDistrict, setCDistrict] = React.useState("حي فيصل — السويس");
-  const [cProvider, setCProvider] = React.useState("none");
-
   // 7-Tab Customer Profile Modal (matching Figma 28:31522..28:32892)
-  const [selectedCustomer, setSelectedCustomer] =
-    React.useState<AdminCustomer | null>(null);
+  const selectedCustomer = customerId ? (customers.find((item) => item.id === customerId) ?? null) : null;
+  const setSelectedCustomer = (next: AdminCustomer | null) => router.push(next ? `/admin/customers/${next.id}` : "/admin/customers?tab=directory");
   const [profileTab, setProfileTab] =
     React.useState<ProfileModalTab>("overview");
-  const [internalNotes, setInternalNotes] = React.useState<
+  const [internalNotes, setInternalNotes] = useAdminState<
     Record<string, string[]>
-  >({
+  >("customers.notes", {
     "CUS-001": [
       "يفضل التوصيل المسائي بعد الساعة 6 مساءً في حي فيصل.",
       "بطاقة أكسا سارية حتى نهاية العام.",
@@ -185,81 +126,14 @@ export function AdminCustomersInsuranceView() {
   const [draftNote, setDraftNote] = React.useState("");
 
   // Insurance Claim Review Modal (matching Figma 28:34848..28:36252)
-  const [selectedClaim, setSelectedClaim] =
-    React.useState<AdminInsuranceClaim | null>(null);
+  const selectedClaim = claimId ? (insuranceClaims.find((item) => item.id === claimId) ?? null) : null;
+  const setSelectedClaim = (next: AdminInsuranceClaim | null) => router.push(next ? `/admin/customers/claims/${next.id}` : "/admin/customers?tab=claims");
   const [claimFeedbackNote, setClaimFeedbackNote] = React.useState("");
 
   // Follow-up queue state
   const [followUps, setFollowUps] =
-    React.useState<FollowUpTask[]>(INITIAL_FOLLOWUPS);
+    useAdminState<FollowUpTask[]>("customers.followUps", INITIAL_FOLLOWUPS);
   const [followUpFilter, setFollowUpFilter] = React.useState("all");
-  const [newFollowUpOpen, setNewFollowUpOpen] = React.useState(false);
-  const [fuCustomer, setFuCustomer] = React.useState("");
-  const [fuPhone, setFuPhone] = React.useState("");
-  const [fuReason, setFuReason] = React.useState("");
-  const [fuChannel, setFuChannel] = React.useState("مكالمة هاتفية");
-  const [fuPriority, setFuPriority] = React.useState<FollowUpTask["priority"]>("normal");
-  const [fuAssignee, setFuAssignee] = React.useState("إيمان خالد");
-
-  const handleSaveCustomer = () => {
-    const phone = cPhone.trim();
-    const email = cEmail.trim();
-    if (!cName.trim() || !/^01[0125][0-9]{8}$/.test(phone)) {
-      toast.error(isAr ? "أدخل الاسم ورقم موبايل مصري صحيح" : "Enter a name and a valid Egyptian mobile");
-      return;
-    }
-    if (email && !/^\S+@\S+\.\S+$/.test(email)) {
-      toast.error(isAr ? "البريد الإلكتروني غير صحيح" : "Invalid email");
-      return;
-    }
-    if (customers.some((c) => c.phone === phone)) {
-      toast.error(isAr ? "رقم الموبايل مسجل لعميل آخر" : "Phone already belongs to another customer");
-      return;
-    }
-    addCustomer({
-      name: cName.trim(),
-      phone,
-      email: email || "—",
-      district: cDistrict,
-      type: "registered",
-      hasInsurance: cProvider !== "none",
-      insuranceProvider: cProvider === "none" ? undefined : cProvider,
-      status: "active",
-    });
-    setAddOpen(false);
-    setCName("");
-    setCPhone("");
-    setCEmail("");
-    setCProvider("none");
-    toast.success(isAr ? "تمت إضافة العميل بنجاح" : "Customer added");
-  };
-
-  const handleSaveFollowUp = () => {
-    if (!fuCustomer.trim() || !fuReason.trim() || !/^01[0125][0-9]{8}$/.test(fuPhone.trim())) {
-      toast.error(isAr ? "أدخل اسم العميل ورقم موبايل صحيح وسبب المتابعة" : "Enter customer, valid mobile and reason");
-      return;
-    }
-    setFollowUps((prev) => [
-      {
-        id: `FU-${205 + prev.length}`,
-        customerName: fuCustomer.trim(),
-        customerPhone: fuPhone.trim(),
-        reason: fuReason.trim(),
-        channel: fuChannel,
-        assignee: fuAssignee,
-        dueLabel: fuPriority === "high" ? "اليوم • عاجل" : "خلال 3 أيام",
-        status: "open",
-        priority: fuPriority,
-      },
-      ...prev,
-    ]);
-    setNewFollowUpOpen(false);
-    setFuCustomer("");
-    setFuPhone("");
-    setFuReason("");
-    toast.success(isAr ? "تمت إضافة مهمة المتابعة" : "Follow-up task added");
-  };
-
   const handleClaimDecision = (status: AdminInsuranceStatus) => {
     if (!selectedClaim) return;
     const note = claimFeedbackNote.trim();
@@ -406,6 +280,415 @@ export function AdminCustomersInsuranceView() {
     );
   }, [insuranceClaims, selectedCustomer]);
 
+  if (customerId) {
+    if (!selectedCustomer) return <RecordNotFound back={{ href: "/admin/customers?tab=directory", label: isAr ? "دليل العملاء" : "Back to customers" }} />;
+    return (
+      <>
+      <DetailPage back={{ href: "/admin/customers?tab=directory", label: isAr ? "دليل العملاء" : "Back to customers" }}>
+          {selectedCustomer ? (
+            <>
+              <DetailHeader>
+                <div className="flex flex-wrap items-center justify-between gap-2 pe-6">
+                  <div>
+                    <DetailTitle className="text-lg font-bold text-primary">
+                      {selectedCustomer.name}
+                    </DetailTitle>
+                    <p className="mt-0.5 text-xs text-muted-foreground">
+                      {selectedCustomer.phone} • {selectedCustomer.district}
+                    </p>
+                  </div>
+                  <Badge
+                    variant={
+                      selectedCustomer.type === "registered" ? "success" : "info"
+                    }
+                  >
+                    {selectedCustomer.type === "registered"
+                      ? isAr
+                        ? "عميل مسجل"
+                        : "Registered"
+                      : isAr
+                        ? "عميل زائر (Guest)"
+                        : "Guest"}
+                  </Badge>
+                </div>
+              </DetailHeader>
+
+              <AdminTabBar
+                tabs={profileTabs}
+                value={profileTab}
+                onChange={setProfileTab}
+              />
+
+              <div className="max-h-96 overflow-y-auto py-2">
+                {profileTab === "overview" ? (
+                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                    <Card className="gap-1 p-3">
+                      <span className="text-[11px] text-muted-foreground">
+                        {isAr ? "عدد الطلبات" : "Orders"}
+                      </span>
+                      <span className="font-mono text-xl font-bold text-primary">
+                        {selectedCustomer.ordersCount}
+                      </span>
+                    </Card>
+                    <Card className="gap-1 p-3">
+                      <span className="text-[11px] text-muted-foreground">
+                        {isAr ? "إجمالي المشتريات" : "Total Spent"}
+                      </span>
+                      <span className="font-mono text-xl font-bold text-primary">
+                        {selectedCustomer.totalSpent.toLocaleString()} EGP
+                      </span>
+                    </Card>
+                    <Card className="gap-1 p-3">
+                      <span className="text-[11px] text-muted-foreground">
+                        {isAr ? "جهة التأمين" : "Insurance"}
+                      </span>
+                      <span className="text-sm font-bold text-info">
+                        {selectedCustomer.insuranceProvider ??
+                          (isAr ? "غير مسجل" : "None")}
+                      </span>
+                    </Card>
+                    <Card className="gap-1 p-3">
+                      <span className="text-[11px] text-muted-foreground">
+                        {isAr ? "آخر طلب" : "Last Order"}
+                      </span>
+                      <span className="text-xs font-semibold text-primary">
+                        {selectedCustomer.lastOrderAt}
+                      </span>
+                    </Card>
+                  </div>
+                ) : null}
+
+                {profileTab === "personal" ? (
+                  <div className="grid grid-cols-1 gap-3 text-xs sm:grid-cols-2">
+                    <div className="rounded-lg border border-border p-3">
+                      <span className="text-muted-foreground">
+                        {isAr ? "رقم الموبايل" : "Phone"}
+                      </span>
+                      <p className="mt-1 flex items-center gap-1.5 font-mono font-bold text-primary">
+                        <Phone className="size-3.5 text-info" />
+                        {selectedCustomer.phone}
+                      </p>
+                    </div>
+                    <div className="rounded-lg border border-border p-3">
+                      <span className="text-muted-foreground">
+                        {isAr ? "البريد الإلكتروني" : "Email"}
+                      </span>
+                      <p className="mt-1 font-bold text-primary">
+                        {selectedCustomer.email}
+                      </p>
+                    </div>
+                    <div className="rounded-lg border border-border p-3">
+                      <span className="text-muted-foreground">
+                        {isAr ? "تاريخ الانضمام" : "Joined"}
+                      </span>
+                      <p className="mt-1 font-bold text-primary">
+                        {selectedCustomer.joinedAt}
+                      </p>
+                    </div>
+                    <div className="rounded-lg border border-border p-3">
+                      <span className="text-muted-foreground">
+                        {isAr ? "حالة الحساب" : "Status"}
+                      </span>
+                      <p className="mt-1 font-bold text-success">
+                        {selectedCustomer.status === "active"
+                          ? isAr
+                            ? "نشط"
+                            : "Active"
+                          : isAr
+                            ? "غير نشط"
+                            : "Inactive"}
+                      </p>
+                    </div>
+                  </div>
+                ) : null}
+
+                {profileTab === "addresses" ? (
+                  <div className="flex flex-col gap-2.5">
+                    {getCustomerAddresses(selectedCustomer).map((address) => (
+                      <Card key={address.id} className="flex-row items-start justify-between gap-3 p-3.5">
+                        <div className="flex items-start gap-2.5">
+                          <MapPin className="mt-0.5 size-4 text-info" />
+                          <div>
+                            <p className="text-xs font-bold text-primary">
+                              {address.label}
+                            </p>
+                            <p className="text-xs text-muted-foreground">
+                              {address.district} — {address.street}، {isAr ? "مبنى" : "Bldg"} {address.building}، {address.floor}
+                            </p>
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          {address.isDefault ? (
+                            <Badge variant="success">{isAr ? "افتراضي" : "Default"}</Badge>
+                          ) : null}
+                          <Button asChild size="xs" variant="outline">
+                            <Link href={`/admin/customers/${selectedCustomer.id}/addresses/${address.id}`}>
+                              {isAr ? "تعديل" : "Edit"}
+                            </Link>
+                          </Button>
+                        </div>
+                      </Card>
+                    ))}
+                    <Button asChild size="sm" variant="outline" className="self-start">
+                      <Link href={`/admin/customers/${selectedCustomer.id}/addresses/new`}>
+                        <Plus className="size-4" />
+                        {isAr ? "إضافة عنوان" : "Add address"}
+                      </Link>
+                    </Button>
+                  </div>
+                ) : null}
+
+                {profileTab === "orders" ? (
+                  <div className="flex flex-col gap-2">
+                    {customerOrders.length > 0 ? (
+                      customerOrders.map((o) => (
+                        <Card
+                          key={o.id}
+                          className="flex flex-row items-center justify-between p-3 text-xs"
+                        >
+                          <div className="flex items-center gap-2">
+                            <ShoppingBag className="size-4 text-info" />
+                            <div>
+                              <p className="font-mono font-bold text-primary">
+                                #{o.orderNumber}
+                              </p>
+                              <p className="text-[11px] text-muted-foreground">
+                                {o.branchName} • {o.createdAt}
+                              </p>
+                            </div>
+                          </div>
+                          <span className="font-mono font-bold text-primary">
+                            {o.total.toLocaleString()} EGP
+                          </span>
+                        </Card>
+                      ))
+                    ) : (
+                      <p className="py-6 text-center text-xs text-muted-foreground">
+                        {isAr
+                          ? "لا توجد طلبات حديثة مطابقة لهذا السجل في العرض الحالي."
+                          : "No recent matching orders in this view."}
+                      </p>
+                    )}
+                  </div>
+                ) : null}
+
+                {profileTab === "insurance" ? (
+                  <div className="flex flex-col gap-2">
+                    {customerClaims.length > 0 ? (
+                      customerClaims.map((cl) => (
+                        <Card
+                          key={cl.id}
+                          className="flex flex-row items-center justify-between p-3 text-xs"
+                        >
+                          <div>
+                            <p className="font-bold text-primary">
+                              {cl.reference} — {cl.provider}
+                            </p>
+                            <p className="font-mono text-[11px] text-muted-foreground">
+                              {cl.cardNumber} • #{cl.linkedOrderNumber}
+                            </p>
+                          </div>
+                          {claimBadge(cl.status)}
+                        </Card>
+                      ))
+                    ) : (
+                      <p className="py-6 text-center text-xs text-muted-foreground">
+                        {isAr
+                          ? "لا توجد طلبات تأمين مسجلة لهذا العميل."
+                          : "No insurance claims recorded for this customer."}
+                      </p>
+                    )}
+                  </div>
+                ) : null}
+
+                {profileTab === "activity" ? (
+                  <div className="flex flex-col gap-2 text-xs">
+                    {[
+                      {
+                        t: isAr ? "تسجيل طلب موقع جديد" : "Submitted website order",
+                        at: selectedCustomer.lastOrderAt,
+                      },
+                      {
+                        t: isAr ? "تحديث عنوان التوصيل بالسويس" : "Updated Suez address",
+                        at: "منذ 5 أيام",
+                      },
+                      {
+                        t: isAr ? "إنشاء الحساب" : "Account created",
+                        at: selectedCustomer.joinedAt,
+                      },
+                    ].map((ev) => (
+                      <div
+                        key={ev.t}
+                        className="flex justify-between rounded-lg border border-border px-3 py-2"
+                      >
+                        <span className="font-medium text-primary">{ev.t}</span>
+                        <span className="text-muted-foreground">{ev.at}</span>
+                      </div>
+                    ))}
+                  </div>
+                ) : null}
+
+                {profileTab === "notes" ? (
+                  <div className="flex flex-col gap-3">
+                    <div className="flex flex-col gap-2">
+                      {(internalNotes[selectedCustomer.id] ?? []).map((n, idx) => (
+                        <div
+                          key={idx}
+                          className="rounded-lg border border-border bg-secondary/40 px-3 py-2 text-xs text-primary"
+                        >
+                          {n}
+                        </div>
+                      ))}
+                    </div>
+                    <div className="flex flex-col gap-2">
+                      <Textarea
+                        value={draftNote}
+                        onChange={(e) => setDraftNote(e.target.value)}
+                        placeholder={
+                          isAr
+                            ? "أضف ملاحظة داخلية لفريق خدمة العملاء والصيادلة..."
+                            : "Add internal CS/pharmacist note..."
+                        }
+                        rows={2}
+                      />
+                      <Button
+                        type="button"
+                        size="xs"
+                        className="self-end gap-1"
+                        onClick={() => {
+                          if (!draftNote.trim()) return;
+                          setInternalNotes((prev) => ({
+                            ...prev,
+                            [selectedCustomer.id]: [
+                              draftNote.trim(),
+                              ...(prev[selectedCustomer.id] ?? []),
+                            ],
+                          }));
+                          setDraftNote("");
+                          toast.success(
+                            isAr ? "تم حفظ الملاحظة الداخلية" : "Internal note saved"
+                          );
+                        }}
+                      >
+                        <MessageSquarePlus className="size-3.5" />
+                        <span>{isAr ? "حفظ الملاحظة" : "Save Note"}</span>
+                      </Button>
+                    </div>
+                  </div>
+                ) : null}
+              </div>
+
+              <DetailFooter>
+                <Button asChild>
+                  <Link href={`/admin/customers/${selectedCustomer.id}/edit`}>
+                    {isAr ? "تعديل البيانات" : "Edit details"}
+                  </Link>
+                </Button>
+              </DetailFooter>
+            </>
+          ) : null}
+      </DetailPage>
+      </>
+    );
+  }
+
+  if (claimId) {
+    if (!selectedClaim) return <RecordNotFound back={{ href: "/admin/customers?tab=claims", label: isAr ? "طلبات التأمين" : "Back to claims" }} />;
+    return (
+      <>
+      <DetailPage back={{ href: "/admin/customers?tab=claims", label: isAr ? "طلبات التأمين" : "Back to claims" }}>
+          {selectedClaim ? (
+            <>
+              <DetailHeader>
+                <DetailTitle>
+                  {isAr ? "مراجعة طلب التأمين" : "Insurance Claim Review"} —{" "}
+                  {selectedClaim.reference}
+                </DetailTitle>
+              </DetailHeader>
+              <div className="flex flex-col gap-3 py-2 text-xs">
+                <div className="grid grid-cols-2 gap-2.5">
+                  <div className="rounded-lg border border-border p-2.5">
+                    <span className="text-muted-foreground">
+                      {isAr ? "العميل" : "Customer"}
+                    </span>
+                    <p className="mt-0.5 font-bold text-primary">
+                      {selectedClaim.customerName}
+                    </p>
+                  </div>
+                  <div className="rounded-lg border border-border p-2.5">
+                    <span className="text-muted-foreground">
+                      {isAr ? "شركة التأمين" : "Provider"}
+                    </span>
+                    <p className="mt-0.5 font-bold text-primary">
+                      {selectedClaim.provider}
+                    </p>
+                  </div>
+                  <div className="rounded-lg border border-border p-2.5">
+                    <span className="text-muted-foreground">
+                      {isAr ? "رقم البطاقة" : "Card Number"}
+                    </span>
+                    <p className="mt-0.5 font-mono font-bold text-primary">
+                      {selectedClaim.cardNumber}
+                    </p>
+                  </div>
+                  <div className="rounded-lg border border-border p-2.5">
+                    <span className="text-muted-foreground">
+                      {isAr ? "الطلب المرتبط" : "Order"}
+                    </span>
+                    <p className="mt-0.5 font-mono font-bold text-info">
+                      #{selectedClaim.linkedOrderNumber}
+                    </p>
+                  </div>
+                </div>
+
+                {selectedClaim.notes ? (
+                  <p className="rounded-lg border border-border bg-background p-2.5 text-xs text-muted-foreground">
+                    {isAr ? "آخر ملاحظة على الطلب: " : "Latest note: "}
+                    {selectedClaim.notes}
+                  </p>
+                ) : null}
+
+                <div className="flex flex-col gap-1.5">
+                  <Label>{isAr ? "ملاحظة المراجعة / طلب الاستكمال" : "Review / Request Info Note"}</Label>
+                  <Textarea
+                    value={claimFeedbackNote}
+                    onChange={(e) => setClaimFeedbackNote(e.target.value)}
+                    placeholder={
+                      isAr
+                        ? "اكتب سبب الموافقة أو المستند المطلوب استكماله من العميل..."
+                        : "Enter approval note or missing document request..."
+                    }
+                    rows={3}
+                  />
+                </div>
+              </div>
+              <DetailFooter className="flex flex-wrap gap-2">
+                <Button
+                  variant="outline"
+                  onClick={() => handleClaimDecision("needs_info")}
+                >
+                  {isAr ? "طلب استكمال بيانات" : "Request Info"}
+                </Button>
+                <Button
+                  variant="destructive"
+                  onClick={() => handleClaimDecision("rejected")}
+                >
+                  {isAr ? "رفض" : "Reject"}
+                </Button>
+                <Button
+                  variant="success"
+                  onClick={() => handleClaimDecision("approved")}
+                >
+                  {isAr ? "اعتماد وموافقة" : "Approve"}
+                </Button>
+              </DetailFooter>
+            </>
+          ) : null}
+      </DetailPage>
+      </>
+    );
+  }
+
   return (
     <div className="mx-auto flex max-w-350 flex-col gap-5">
       {/* Header matching dash_customers.png */}
@@ -448,7 +731,7 @@ export function AdminCustomersInsuranceView() {
             variant="default"
             size="sm"
             className="h-9 gap-1.5 px-4 font-semibold"
-            onClick={() => setAddOpen(true)}
+            onClick={() => router.push("/admin/customers/new")}
           >
             <UserPlus className="size-4" />
             <span>{isAr ? "إضافة عميل" : "Add Customer"}</span>
@@ -1101,7 +1384,7 @@ export function AdminCustomersInsuranceView() {
               type="button"
               size="sm"
               className="gap-1.5"
-              onClick={() => setNewFollowUpOpen(true)}
+              onClick={() => router.push("/admin/customers/follow-ups/new")}
             >
               <Plus className="size-4" />
               <span>{isAr ? "إضافة مهمة متابعة" : "Add Follow-Up Task"}</span>
@@ -1308,559 +1591,7 @@ export function AdminCustomersInsuranceView() {
         </div>
       ) : null}
 
-      {/* 7-TAB CUSTOMER PROFILE MODAL (Figma 28:31522..28:32892) */}
-      <Dialog
-        open={Boolean(selectedCustomer)}
-        onOpenChange={(open) => {
-          if (!open) setSelectedCustomer(null);
-        }}
-      >
-        <DialogContent className="max-w-3xl">
-          {selectedCustomer ? (
-            <>
-              <DialogHeader>
-                <div className="flex flex-wrap items-center justify-between gap-2 pe-6">
-                  <div>
-                    <DialogTitle className="text-lg font-bold text-primary">
-                      {selectedCustomer.name}
-                    </DialogTitle>
-                    <p className="mt-0.5 text-xs text-muted-foreground">
-                      {selectedCustomer.phone} • {selectedCustomer.district}
-                    </p>
-                  </div>
-                  <Badge
-                    variant={
-                      selectedCustomer.type === "registered" ? "success" : "info"
-                    }
-                  >
-                    {selectedCustomer.type === "registered"
-                      ? isAr
-                        ? "عميل مسجل"
-                        : "Registered"
-                      : isAr
-                        ? "عميل زائر (Guest)"
-                        : "Guest"}
-                  </Badge>
-                </div>
-              </DialogHeader>
 
-              <AdminTabBar
-                tabs={profileTabs}
-                value={profileTab}
-                onChange={setProfileTab}
-              />
-
-              <div className="max-h-96 overflow-y-auto py-2">
-                {profileTab === "overview" ? (
-                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                    <Card className="gap-1 p-3">
-                      <span className="text-[11px] text-muted-foreground">
-                        {isAr ? "عدد الطلبات" : "Orders"}
-                      </span>
-                      <span className="font-mono text-xl font-bold text-primary">
-                        {selectedCustomer.ordersCount}
-                      </span>
-                    </Card>
-                    <Card className="gap-1 p-3">
-                      <span className="text-[11px] text-muted-foreground">
-                        {isAr ? "إجمالي المشتريات" : "Total Spent"}
-                      </span>
-                      <span className="font-mono text-xl font-bold text-primary">
-                        {selectedCustomer.totalSpent.toLocaleString()} EGP
-                      </span>
-                    </Card>
-                    <Card className="gap-1 p-3">
-                      <span className="text-[11px] text-muted-foreground">
-                        {isAr ? "جهة التأمين" : "Insurance"}
-                      </span>
-                      <span className="text-sm font-bold text-info">
-                        {selectedCustomer.insuranceProvider ??
-                          (isAr ? "غير مسجل" : "None")}
-                      </span>
-                    </Card>
-                    <Card className="gap-1 p-3">
-                      <span className="text-[11px] text-muted-foreground">
-                        {isAr ? "آخر طلب" : "Last Order"}
-                      </span>
-                      <span className="text-xs font-semibold text-primary">
-                        {selectedCustomer.lastOrderAt}
-                      </span>
-                    </Card>
-                  </div>
-                ) : null}
-
-                {profileTab === "personal" ? (
-                  <div className="grid grid-cols-1 gap-3 text-xs sm:grid-cols-2">
-                    <div className="rounded-lg border border-border p-3">
-                      <span className="text-muted-foreground">
-                        {isAr ? "رقم الموبايل" : "Phone"}
-                      </span>
-                      <p className="mt-1 flex items-center gap-1.5 font-mono font-bold text-primary">
-                        <Phone className="size-3.5 text-info" />
-                        {selectedCustomer.phone}
-                      </p>
-                    </div>
-                    <div className="rounded-lg border border-border p-3">
-                      <span className="text-muted-foreground">
-                        {isAr ? "البريد الإلكتروني" : "Email"}
-                      </span>
-                      <p className="mt-1 font-bold text-primary">
-                        {selectedCustomer.email}
-                      </p>
-                    </div>
-                    <div className="rounded-lg border border-border p-3">
-                      <span className="text-muted-foreground">
-                        {isAr ? "تاريخ الانضمام" : "Joined"}
-                      </span>
-                      <p className="mt-1 font-bold text-primary">
-                        {selectedCustomer.joinedAt}
-                      </p>
-                    </div>
-                    <div className="rounded-lg border border-border p-3">
-                      <span className="text-muted-foreground">
-                        {isAr ? "حالة الحساب" : "Status"}
-                      </span>
-                      <p className="mt-1 font-bold text-success">
-                        {selectedCustomer.status === "active"
-                          ? isAr
-                            ? "نشط"
-                            : "Active"
-                          : isAr
-                            ? "غير نشط"
-                            : "Inactive"}
-                      </p>
-                    </div>
-                  </div>
-                ) : null}
-
-                {profileTab === "addresses" ? (
-                  <div className="flex flex-col gap-2.5">
-                    <Card className="flex-row items-start justify-between gap-3 p-3.5">
-                      <div className="flex items-start gap-2.5">
-                        <MapPin className="mt-0.5 size-4 text-info" />
-                        <div>
-                          <p className="text-xs font-bold text-primary">
-                            {isAr ? "العنوان الافتراضي — المنزل" : "Default Address"}
-                          </p>
-                          <p className="text-xs text-muted-foreground">
-                            {selectedCustomer.district} — برج الأندلس، الدور 4،
-                            شقة 12
-                          </p>
-                        </div>
-                      </div>
-                      <Badge variant="success">{isAr ? "افتراضي" : "Default"}</Badge>
-                    </Card>
-                  </div>
-                ) : null}
-
-                {profileTab === "orders" ? (
-                  <div className="flex flex-col gap-2">
-                    {customerOrders.length > 0 ? (
-                      customerOrders.map((o) => (
-                        <Card
-                          key={o.id}
-                          className="flex flex-row items-center justify-between p-3 text-xs"
-                        >
-                          <div className="flex items-center gap-2">
-                            <ShoppingBag className="size-4 text-info" />
-                            <div>
-                              <p className="font-mono font-bold text-primary">
-                                #{o.orderNumber}
-                              </p>
-                              <p className="text-[11px] text-muted-foreground">
-                                {o.branchName} • {o.createdAt}
-                              </p>
-                            </div>
-                          </div>
-                          <span className="font-mono font-bold text-primary">
-                            {o.total.toLocaleString()} EGP
-                          </span>
-                        </Card>
-                      ))
-                    ) : (
-                      <p className="py-6 text-center text-xs text-muted-foreground">
-                        {isAr
-                          ? "لا توجد طلبات حديثة مطابقة لهذا السجل في العرض الحالي."
-                          : "No recent matching orders in this view."}
-                      </p>
-                    )}
-                  </div>
-                ) : null}
-
-                {profileTab === "insurance" ? (
-                  <div className="flex flex-col gap-2">
-                    {customerClaims.length > 0 ? (
-                      customerClaims.map((cl) => (
-                        <Card
-                          key={cl.id}
-                          className="flex flex-row items-center justify-between p-3 text-xs"
-                        >
-                          <div>
-                            <p className="font-bold text-primary">
-                              {cl.reference} — {cl.provider}
-                            </p>
-                            <p className="font-mono text-[11px] text-muted-foreground">
-                              {cl.cardNumber} • #{cl.linkedOrderNumber}
-                            </p>
-                          </div>
-                          {claimBadge(cl.status)}
-                        </Card>
-                      ))
-                    ) : (
-                      <p className="py-6 text-center text-xs text-muted-foreground">
-                        {isAr
-                          ? "لا توجد طلبات تأمين مسجلة لهذا العميل."
-                          : "No insurance claims recorded for this customer."}
-                      </p>
-                    )}
-                  </div>
-                ) : null}
-
-                {profileTab === "activity" ? (
-                  <div className="flex flex-col gap-2 text-xs">
-                    {[
-                      {
-                        t: isAr ? "تسجيل طلب موقع جديد" : "Submitted website order",
-                        at: selectedCustomer.lastOrderAt,
-                      },
-                      {
-                        t: isAr ? "تحديث عنوان التوصيل بالسويس" : "Updated Suez address",
-                        at: "منذ 5 أيام",
-                      },
-                      {
-                        t: isAr ? "إنشاء الحساب" : "Account created",
-                        at: selectedCustomer.joinedAt,
-                      },
-                    ].map((ev) => (
-                      <div
-                        key={ev.t}
-                        className="flex justify-between rounded-lg border border-border px-3 py-2"
-                      >
-                        <span className="font-medium text-primary">{ev.t}</span>
-                        <span className="text-muted-foreground">{ev.at}</span>
-                      </div>
-                    ))}
-                  </div>
-                ) : null}
-
-                {profileTab === "notes" ? (
-                  <div className="flex flex-col gap-3">
-                    <div className="flex flex-col gap-2">
-                      {(internalNotes[selectedCustomer.id] ?? []).map((n, idx) => (
-                        <div
-                          key={idx}
-                          className="rounded-lg border border-border bg-secondary/40 px-3 py-2 text-xs text-primary"
-                        >
-                          {n}
-                        </div>
-                      ))}
-                    </div>
-                    <div className="flex flex-col gap-2">
-                      <Textarea
-                        value={draftNote}
-                        onChange={(e) => setDraftNote(e.target.value)}
-                        placeholder={
-                          isAr
-                            ? "أضف ملاحظة داخلية لفريق خدمة العملاء والصيادلة..."
-                            : "Add internal CS/pharmacist note..."
-                        }
-                        rows={2}
-                      />
-                      <Button
-                        type="button"
-                        size="xs"
-                        className="self-end gap-1"
-                        onClick={() => {
-                          if (!draftNote.trim()) return;
-                          setInternalNotes((prev) => ({
-                            ...prev,
-                            [selectedCustomer.id]: [
-                              draftNote.trim(),
-                              ...(prev[selectedCustomer.id] ?? []),
-                            ],
-                          }));
-                          setDraftNote("");
-                          toast.success(
-                            isAr ? "تم حفظ الملاحظة الداخلية" : "Internal note saved"
-                          );
-                        }}
-                      >
-                        <MessageSquarePlus className="size-3.5" />
-                        <span>{isAr ? "حفظ الملاحظة" : "Save Note"}</span>
-                      </Button>
-                    </div>
-                  </div>
-                ) : null}
-              </div>
-
-              <DialogFooter>
-                <Button
-                  variant="outline"
-                  onClick={() => setSelectedCustomer(null)}
-                >
-                  {isAr ? "إغلاق" : "Close"}
-                </Button>
-              </DialogFooter>
-            </>
-          ) : null}
-        </DialogContent>
-      </Dialog>
-
-      {/* INSURANCE CLAIM DETAILS & REQUEST INFO MODAL (Figma 28:34848..28:36252) */}
-      <Dialog
-        open={Boolean(selectedClaim)}
-        onOpenChange={(open) => {
-          if (!open) setSelectedClaim(null);
-        }}
-      >
-        <DialogContent className="max-w-lg">
-          {selectedClaim ? (
-            <>
-              <DialogHeader>
-                <DialogTitle>
-                  {isAr ? "مراجعة طلب التأمين" : "Insurance Claim Review"} —{" "}
-                  {selectedClaim.reference}
-                </DialogTitle>
-              </DialogHeader>
-              <div className="flex flex-col gap-3 py-2 text-xs">
-                <div className="grid grid-cols-2 gap-2.5">
-                  <div className="rounded-lg border border-border p-2.5">
-                    <span className="text-muted-foreground">
-                      {isAr ? "العميل" : "Customer"}
-                    </span>
-                    <p className="mt-0.5 font-bold text-primary">
-                      {selectedClaim.customerName}
-                    </p>
-                  </div>
-                  <div className="rounded-lg border border-border p-2.5">
-                    <span className="text-muted-foreground">
-                      {isAr ? "شركة التأمين" : "Provider"}
-                    </span>
-                    <p className="mt-0.5 font-bold text-primary">
-                      {selectedClaim.provider}
-                    </p>
-                  </div>
-                  <div className="rounded-lg border border-border p-2.5">
-                    <span className="text-muted-foreground">
-                      {isAr ? "رقم البطاقة" : "Card Number"}
-                    </span>
-                    <p className="mt-0.5 font-mono font-bold text-primary">
-                      {selectedClaim.cardNumber}
-                    </p>
-                  </div>
-                  <div className="rounded-lg border border-border p-2.5">
-                    <span className="text-muted-foreground">
-                      {isAr ? "الطلب المرتبط" : "Order"}
-                    </span>
-                    <p className="mt-0.5 font-mono font-bold text-info">
-                      #{selectedClaim.linkedOrderNumber}
-                    </p>
-                  </div>
-                </div>
-
-                {selectedClaim.notes ? (
-                  <p className="rounded-lg border border-border bg-background p-2.5 text-xs text-muted-foreground">
-                    {isAr ? "آخر ملاحظة على الطلب: " : "Latest note: "}
-                    {selectedClaim.notes}
-                  </p>
-                ) : null}
-
-                <div className="flex flex-col gap-1.5">
-                  <Label>{isAr ? "ملاحظة المراجعة / طلب الاستكمال" : "Review / Request Info Note"}</Label>
-                  <Textarea
-                    value={claimFeedbackNote}
-                    onChange={(e) => setClaimFeedbackNote(e.target.value)}
-                    placeholder={
-                      isAr
-                        ? "اكتب سبب الموافقة أو المستند المطلوب استكماله من العميل..."
-                        : "Enter approval note or missing document request..."
-                    }
-                    rows={3}
-                  />
-                </div>
-              </div>
-              <DialogFooter className="flex flex-wrap gap-2">
-                <Button
-                  variant="outline"
-                  onClick={() => handleClaimDecision("needs_info")}
-                >
-                  {isAr ? "طلب استكمال بيانات" : "Request Info"}
-                </Button>
-                <Button
-                  variant="destructive"
-                  onClick={() => handleClaimDecision("rejected")}
-                >
-                  {isAr ? "رفض" : "Reject"}
-                </Button>
-                <Button
-                  variant="success"
-                  onClick={() => handleClaimDecision("approved")}
-                >
-                  {isAr ? "اعتماد وموافقة" : "Approve"}
-                </Button>
-              </DialogFooter>
-            </>
-          ) : null}
-        </DialogContent>
-      </Dialog>
-
-      {/* Add Customer Dialog */}
-      <Dialog open={addOpen} onOpenChange={setAddOpen}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle>{isAr ? "إضافة عميل جديد" : "Add New Customer"}</DialogTitle>
-          </DialogHeader>
-          <div className="flex flex-col gap-3 py-2">
-            <div className="flex flex-col gap-1.5">
-              <Label>{isAr ? "الاسم بالكامل" : "Full Name"}</Label>
-              <Input value={cName} onChange={(e) => setCName(e.target.value)} />
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <Label>{isAr ? "رقم الموبايل" : "Phone"}</Label>
-              <Input
-                dir="ltr"
-                value={cPhone}
-                onChange={(e) => setCPhone(e.target.value)}
-                placeholder="010XXXXXXXX"
-              />
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <Label>{isAr ? "البريد الإلكتروني" : "Email"}</Label>
-              <Input
-                dir="ltr"
-                value={cEmail}
-                onChange={(e) => setCEmail(e.target.value)}
-              />
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <Label>{isAr ? "الحي داخل السويس" : "Suez District"}</Label>
-              <Select value={cDistrict} onValueChange={setCDistrict}>
-                <SelectTrigger className="w-full">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {SEED_SUEZ_DISTRICTS.map((d) => (
-                    <SelectItem key={d.ar} value={`${d.ar} — السويس`}>
-                      {isAr ? d.ar : d.en}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <Label>{isAr ? "جهة التأمين" : "Insurance Provider"}</Label>
-              <Select value={cProvider} onValueChange={setCProvider}>
-                <SelectTrigger className="w-full">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="none">{isAr ? "بدون تأمين" : "No insurance"}</SelectItem>
-                  {SEED_INSURANCE_PARTNERS.map((p) => (
-                    <SelectItem key={p.id} value={p.name.ar}>
-                      {isAr ? p.name.ar : p.name.en}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setAddOpen(false)}>
-              {isAr ? "إلغاء" : "Cancel"}
-            </Button>
-            <Button
-              onClick={handleSaveCustomer}
-            >
-              {isAr ? "حفظ العميل" : "Save Customer"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      {/* Add Follow-up Task Dialog */}
-      <Dialog open={newFollowUpOpen} onOpenChange={setNewFollowUpOpen}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle>
-              {isAr ? "إضافة مهمة متابعة عميل" : "Add Follow-Up Task"}
-            </DialogTitle>
-          </DialogHeader>
-          <div className="flex flex-col gap-3 py-2">
-            <div className="flex flex-col gap-1.5">
-              <Label>{isAr ? "اسم العميل" : "Customer Name"}</Label>
-              <Input
-                value={fuCustomer}
-                onChange={(e) => setFuCustomer(e.target.value)}
-              />
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <Label>{isAr ? "رقم الموبايل" : "Phone"}</Label>
-              <Input
-                dir="ltr"
-                value={fuPhone}
-                onChange={(e) => setFuPhone(e.target.value)}
-                placeholder="010XXXXXXXX"
-              />
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <Label>{isAr ? "سبب المتابعة" : "Reason"}</Label>
-              <Textarea
-                value={fuReason}
-                onChange={(e) => setFuReason(e.target.value)}
-                rows={2}
-              />
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <Label>{isAr ? "قناة التواصل" : "Channel"}</Label>
-              <Select value={fuChannel} onValueChange={setFuChannel}>
-                <SelectTrigger className="w-full">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="مكالمة هاتفية">{isAr ? "مكالمة هاتفية" : "Phone call"}</SelectItem>
-                  <SelectItem value="واتساب">{isAr ? "واتساب" : "WhatsApp"}</SelectItem>
-                  <SelectItem value="رسالة SMS">{isAr ? "رسالة SMS" : "SMS"}</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <Label>{isAr ? "الأولوية" : "Priority"}</Label>
-              <Select value={fuPriority} onValueChange={(v) => setFuPriority(v as FollowUpTask["priority"])}>
-                <SelectTrigger className="w-full">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="high">{isAr ? "عاجلة" : "High"}</SelectItem>
-                  <SelectItem value="normal">{isAr ? "عادية" : "Normal"}</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <Label>{isAr ? "المسؤول" : "Assignee"}</Label>
-              <Select value={fuAssignee} onValueChange={setFuAssignee}>
-                <SelectTrigger className="w-full">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {Array.from(new Set(["إيمان خالد", ...users.map((u) => u.name)])).map((name) => (
-                    <SelectItem key={name} value={name}>{name}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setNewFollowUpOpen(false)}>
-              {isAr ? "إلغاء" : "Cancel"}
-            </Button>
-            <Button
-              onClick={handleSaveFollowUp}
-            >
-              {isAr ? "حفظ المهمة" : "Save Task"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
     </div>
   );
 }

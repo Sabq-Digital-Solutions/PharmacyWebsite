@@ -16,6 +16,7 @@ import {
   UserCheck,
 } from "lucide-react";
 import { Bar, BarChart, XAxis } from "recharts";
+import { useSearchParams } from "next/navigation";
 import { useLocale } from "next-intl";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -23,7 +24,6 @@ import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Select,
   SelectContent,
@@ -40,22 +40,17 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import {
   ChartContainer,
   ChartTooltip,
   ChartTooltipContent,
   type ChartConfig,
 } from "@/components/ui/chart";
 import { AdminTabBar, type AdminTabOption } from "@/features/admin/admin-tab-bar";
-import { useAdmin } from "@/features/admin/admin-context";
+import { useAdmin, useAdminState } from "@/features/admin/admin-context";
 import { hasPermission } from "@/lib/admin-access";
+import { useRouter } from "@/i18n/navigation";
+import { CloseOrderDialog, type ClosingOrder } from "@/features/admin/orders/close-order-dialog";
+import { OrderStatusBadge } from "@/features/admin/orders/order-status-badge";
 import type { AdminOrder, AdminOrderStatus } from "@/types/admin";
 import type { Locale } from "@/types/domain";
 
@@ -89,20 +84,28 @@ const REFUND_CASES = [
   { id: "rf-3", ref: "RFD-2026-104", order: "ORD-9371", customer: "إبراهيم سعيد", reason: "استرجاع منتج عناية مغلق", method: "رصيد / نقدي", amount: 210, status: "pending" },
 ];
 
+const ORDER_TABS: OrdersSubTab[] = ["overview", "list", "queues", "pharmacist", "consolidation", "delivery", "returns", "reports"];
+
 export function AdminOrdersManagementView() {
+  const router = useRouter();
   const locale = useLocale() as Locale;
   const isAr = locale === "ar";
   const { staff, orders, updateOrderStatus, assignOrder } = useAdmin();
   const canApproveRx = hasPermission(staff.role, "pharmacist_review");
 
-  const [activeTab, setActiveTab] = React.useState<OrdersSubTab>("overview");
+  const searchParams = useSearchParams();
+  const [activeTab, setActiveTab] = React.useState<OrdersSubTab>(() =>
+    ORDER_TABS.find((id) => id === searchParams.get("tab")) ?? "overview",
+  );
   const [search, setSearch] = React.useState("");
   const [periodFilter, setPeriodFilter] = React.useState("30d");
   const [branchFilter, setBranchFilter] = React.useState("all");
   const [sourceFilter, setSourceFilter] = React.useState("all");
   const [statusFilter, setStatusFilter] = React.useState("all");
-  const [selectedOrder, setSelectedOrder] = React.useState<AdminOrder | null>(null);
-  const [refunds, setRefunds] = React.useState(REFUND_CASES);
+  const setSelectedOrder = (next: AdminOrder) => router.push(`/admin/orders/${next.id}`);
+  const [refunds, setRefunds] = useAdminState("orders.refunds", REFUND_CASES);
+  const [closing, setClosing] = React.useState<ClosingOrder | null>(null);
+  const openClosing = (order: AdminOrder, kind: ClosingOrder["kind"]) => setClosing({ order, kind });
 
   const tabs: AdminTabOption<OrdersSubTab>[] = [
     { id: "overview", label: isAr ? "نظرة عامة" : "Overview", icon: LayoutGrid },
@@ -130,26 +133,7 @@ export function AdminOrdersManagementView() {
     });
   }, [orders, search, branchFilter, sourceFilter, statusFilter]);
 
-  const statusBadge = (s: AdminOrderStatus) => {
-    switch (s) {
-      case "pending_pharmacist":
-        return <Badge variant="warning">{isAr ? "بانتظار مراجعة الصيدلي" : "Pharmacist Review"}</Badge>;
-      case "pending_insurance":
-        return <Badge variant="info">{isAr ? "بانتظار مراجعة التأمين" : "Insurance Review"}</Badge>;
-      case "consolidating":
-        return <Badge variant="accent">{isAr ? "قيد التجميع بين الفروع" : "Consolidating"}</Badge>;
-      case "preparing":
-        return <Badge variant="secondary">{isAr ? "قيد التجهيز" : "Preparing"}</Badge>;
-      case "out_for_delivery":
-        return <Badge variant="info">{isAr ? "قيد التوصيل" : "Out for Delivery"}</Badge>;
-      case "delivered":
-        return <Badge variant="success">{isAr ? "مكتمل" : "Delivered"}</Badge>;
-      case "cancelled":
-        return <Badge variant="destructive">{isAr ? "ملغى" : "Cancelled"}</Badge>;
-      default:
-        return <Badge variant="outline">{isAr ? "جديد" : "New"}</Badge>;
-    }
-  };
+  const statusBadge = (s: AdminOrderStatus) => <OrderStatusBadge status={s} isAr={isAr} />;
 
   return (
     <div className="mx-auto flex max-w-350 flex-col gap-5">
@@ -545,7 +529,7 @@ export function AdminOrdersManagementView() {
                     </p>
                   </div>
                   <div className="flex items-center gap-2">
-                    {canApproveRx ? (
+                    {canApproveRx && o.status === "pending_pharmacist" ? (
                       <Button
                         type="button"
                         size="xs"
@@ -558,6 +542,11 @@ export function AdminOrdersManagementView() {
                       >
                         <CheckCircle2 className="size-3.5" />
                         <span>{isAr ? "اعتماد الوصفة" : "Approve Rx"}</span>
+                      </Button>
+                    ) : null}
+                    {canApproveRx && o.status === "pending_pharmacist" ? (
+                      <Button type="button" size="xs" variant="destructive" onClick={() => openClosing(o, "reject_rx")}>
+                        {isAr ? "رفض الوصفة" : "Reject Rx"}
                       </Button>
                     ) : null}
                     <Button type="button" size="xs" variant="outline" onClick={() => setSelectedOrder(o)}>
@@ -724,67 +713,8 @@ export function AdminOrdersManagementView() {
         </div>
       ) : null}
 
-      {/* 5-Tab Order Details Modal */}
-      <Dialog open={Boolean(selectedOrder)} onOpenChange={(o) => !o && setSelectedOrder(null)}>
-        <DialogContent className="max-w-2xl">
-          <DialogHeader>
-            <DialogTitle className="font-mono">#{selectedOrder?.orderNumber}</DialogTitle>
-            <DialogDescription>{selectedOrder?.customerName} • {selectedOrder?.district}</DialogDescription>
-          </DialogHeader>
-          {selectedOrder ? (
-            <Tabs defaultValue="overview">
-              <TabsList className="grid w-full grid-cols-5">
-                <TabsTrigger value="overview">{isAr ? "نظرة عامة" : "Overview"}</TabsTrigger>
-                <TabsTrigger value="items">{isAr ? "المنتجات" : "Items"}</TabsTrigger>
-                <TabsTrigger value="rx">{isAr ? "الوصفة" : "Rx"}</TabsTrigger>
-                <TabsTrigger value="ins">{isAr ? "التأمين" : "Insurance"}</TabsTrigger>
-                <TabsTrigger value="timeline">{isAr ? "السجل" : "Timeline"}</TabsTrigger>
-              </TabsList>
-              <TabsContent value="overview" className="grid grid-cols-2 gap-3 pt-3 text-xs">
-                <div className="rounded-lg border border-border p-3">
-                  <span className="text-muted-foreground">{isAr ? "الحالة" : "Status"}</span>
-                  <div className="mt-1">{statusBadge(selectedOrder.status)}</div>
-                </div>
-                <div className="rounded-lg border border-border p-3">
-                  <span className="text-muted-foreground">{isAr ? "الإجمالي" : "Total"}</span>
-                  <p className="mt-1 font-mono text-base font-bold text-primary">{selectedOrder.total} EGP</p>
-                </div>
-              </TabsContent>
-              <TabsContent value="items" className="pt-3 text-xs">
-                <p className="font-semibold text-primary">
-                  {selectedOrder.itemsCount} {isAr ? "أصناف جاهزة للتجهيز من" : "items allocated at"} {selectedOrder.branchName}
-                </p>
-              </TabsContent>
-              <TabsContent value="rx" className="pt-3 text-xs text-muted-foreground">
-                {selectedOrder.requiresRx
-                  ? isAr
-                    ? "تم إرفاق صورة روشتة طبية واضحة — جاهزة لاعتماد الصيدلي."
-                    : "Clear prescription photo attached — ready for pharmacist review."
-                  : isAr
-                    ? "لا يتطلب هذا الطلب روشتة طبية."
-                    : "No prescription required."}
-              </TabsContent>
-              <TabsContent value="ins" className="pt-3 text-xs text-muted-foreground">
-                {selectedOrder.requiresInsurance
-                  ? isAr
-                    ? "مرتبط بطلب تأمين طبي قيد التحقق اليدوي."
-                    : "Linked to a manual insurance review claim."
-                  : isAr
-                    ? "طلب عادي بدون تأمين طبي."
-                    : "Standard non-insurance order."}
-              </TabsContent>
-              <TabsContent value="timeline" className="pt-3 text-xs text-muted-foreground">
-                {isAr
-                  ? `تم تسجيل الطلب في ${selectedOrder.createdAt} وأُسند إلى ${selectedOrder.assignedTo}.`
-                  : `Placed at ${selectedOrder.createdAt}, assigned to ${selectedOrder.assignedTo}.`}
-              </TabsContent>
-            </Tabs>
-          ) : null}
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setSelectedOrder(null)}>{isAr ? "إغلاق" : "Close"}</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+
+      <CloseOrderDialog target={closing} isAr={isAr} onClose={() => setClosing(null)} />
     </div>
   );
 }

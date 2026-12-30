@@ -116,7 +116,7 @@ export function ProductCard({
           >
             {locale === "ar" ? "عرض خاص" : "Special Offer"}
           </Badge>
-        ) : isRx || isReview ? (
+        ) : !isHorizontalMobile && (isRx || isReview) ? (
           <Badge
             variant={isRx ? "info" : "warning"}
             className={`pointer-events-none absolute top-2 inset-s-2 max-w-[calc(100%-3rem)] truncate rounded-sm px-2 py-0.5 text-[11px] leading-4 font-semibold ${
@@ -149,7 +149,7 @@ export function ProductCard({
         {/* Info */}
         <div className="flex flex-1 flex-col gap-1 px-0.5">
           {isHorizontalMobile ? (
-            <div className="flex items-center justify-between gap-1.5 sm:hidden">
+            <div className="flex items-center justify-between gap-1.5">
               <Badge
                 variant={
                   isRx ? "info" : isReview ? "warning" : "success"
@@ -199,7 +199,7 @@ export function ProductCard({
                       : "success"
               }
               className={`shrink-0 px-2 py-0.5 text-[10px] leading-3.5 ${
-                isHorizontalMobile ? "hidden sm:inline-flex" : ""
+                isHorizontalMobile ? "hidden" : ""
               }`}
             >
               {isOut

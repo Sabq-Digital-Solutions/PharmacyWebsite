@@ -1,21 +1,20 @@
 import { ClipboardList, LayoutGrid, ShieldAlert, ShieldCheck } from "lucide-react";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { ADMIN_SEED_ROLES } from "@/data/admin-seed";
+import { MOCK_STAFF_ACCOUNTS } from "@/data/staff-seed";
 import { Link } from "@/i18n/navigation";
-import type { AdminStaffIdentity, AdminUserRole } from "@/types/admin";
+import { canAccessModule, getModulePath } from "@/lib/admin-access";
+import type { AdminModuleId, AdminStaffIdentity } from "@/types/admin";
+import type { Locale } from "@/types/domain";
 
-const ROLE_LABELS: Record<AdminUserRole, string> = {
-  owner: "مالك النظام (Owner)",
-  manager: "مدير فرع (Manager)",
-  pharmacist: "صيدلي (Pharmacist)",
-  inventory_staff: "مسؤول مخزون (Inventory)",
-  customer_service: "خدمة عملاء (Support)",
-};
+/** Work queues offered as the way out, most relevant first. */
+const FALLBACK_MODULES: AdminModuleId[] = ["orders", "inventory", "products", "customers"];
 
 interface AdminAccessDeniedProps {
-  staff?: AdminStaffIdentity;
+  staff: AdminStaffIdentity;
 }
 
 /**
@@ -23,8 +22,11 @@ interface AdminAccessDeniedProps {
  */
 export async function AdminAccessDenied({ staff }: AdminAccessDeniedProps) {
   const t = await getTranslations("adminAccess");
-  const staffName = staff?.name || "د. سارة خليل";
-  const roleLabel = staff?.role ? ROLE_LABELS[staff.role] : "صيدلي (Pharmacist)";
+  const locale = (await getLocale()) as Locale;
+  const roleLabel = ADMIN_SEED_ROLES.find((role) => role.id === staff.role)?.name[locale];
+  // Mock phase: one account per role, so the role identifies the branch.
+  const branch = MOCK_STAFF_ACCOUNTS.find((account) => account.role === staff.role)?.branch[locale];
+  const fallback = FALLBACK_MODULES.find((moduleId) => canAccessModule(staff.role, moduleId));
 
   return (
     <div className="flex min-h-[70dvh] items-center justify-center py-8">
@@ -44,7 +46,7 @@ export async function AdminAccessDenied({ staff }: AdminAccessDeniedProps) {
 
         <Badge variant="success" className="gap-1.5 rounded-full px-3.5 py-1 text-xs">
           <ShieldCheck className="size-3.5" aria-hidden />
-          <span>جلسة نشطة • صلاحيات مقيدة لهذا القسم</span>
+          <span>{t("sessionBadge")}</span>
         </Badge>
 
         <div className="flex flex-col gap-2">
@@ -59,21 +61,21 @@ export async function AdminAccessDenied({ staff }: AdminAccessDeniedProps) {
         {/* Active Identity Strip matching Figma 42:69943 */}
         <div className="grid w-full grid-cols-1 gap-3 rounded-xl border border-border bg-background p-4 text-center sm:grid-cols-3">
           <div className="flex flex-col gap-0.5">
-            <span className="text-[11px] text-muted-foreground">الحساب النشط</span>
+            <span className="text-[11px] text-muted-foreground">{t("activeAccount")}</span>
             <span className="text-xs font-bold text-primary sm:text-sm">
-              {staffName}
+              {staff.name}
             </span>
           </div>
           <div className="flex flex-col gap-0.5">
-            <span className="text-[11px] text-muted-foreground">الدور الوظيفي</span>
+            <span className="text-[11px] text-muted-foreground">{t("role")}</span>
             <span className="text-xs font-bold text-info sm:text-sm">
               {roleLabel}
             </span>
           </div>
           <div className="flex flex-col gap-0.5">
-            <span className="text-[11px] text-muted-foreground">الفرع المعتمد</span>
+            <span className="text-[11px] text-muted-foreground">{t("branch")}</span>
             <span className="text-xs font-bold text-primary sm:text-sm">
-              حي الأربعين – السويس
+              {branch}
             </span>
           </div>
         </div>
@@ -86,17 +88,19 @@ export async function AdminAccessDenied({ staff }: AdminAccessDeniedProps) {
               <span>{t("backToOverview")}</span>
             </Link>
           </Button>
-          <Button
-            asChild
-            variant="outline"
-            size="lg"
-            className="h-11 gap-2 rounded-xl bg-card font-semibold text-primary"
-          >
-            <Link href="/admin/orders">
-              <ClipboardList className="size-4 text-info" />
-              <span>الأقسام المصرح بها</span>
-            </Link>
-          </Button>
+          {fallback ? (
+            <Button
+              asChild
+              variant="outline"
+              size="lg"
+              className="h-11 gap-2 rounded-xl bg-card font-semibold text-primary"
+            >
+              <Link href={getModulePath(fallback)}>
+                <ClipboardList className="size-4 text-info" />
+                <span>{t("authorizedSections")}</span>
+              </Link>
+            </Button>
+          ) : null}
         </div>
       </Card>
     </div>

@@ -26,7 +26,7 @@ const authSecret =
 /**
  * NextAuth v5 configuration (Frontend mock phase).
  * Staff emails need the mock staff password; any other valid email/phone with an
- * 8+ character password signs in as a customer.
+ * 8+ character password signs in as a customer, except through the staff portal.
  * Replace the authorize() lookup with a call to the /server Node.js + MySQL API once ready.
  */
 export const { handlers, auth, signIn, signOut } = NextAuth({
@@ -42,6 +42,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       credentials: {
         email: { label: "Email", type: "email" },
         password: { label: "Password", type: "password" },
+        portal: { type: "hidden" },
       },
       async authorize(credentials) {
         const parsed = signInSchema.safeParse(credentials);
@@ -53,6 +54,9 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         const staff = MOCK_STAFF_ACCOUNTS.find((account) => account.email === identifier);
         if (staff) {
           return parsed.data.password === MOCK_STAFF_PASSWORD ? { ...staff } : null;
+        }
+        if (credentials.portal === "staff") {
+          return null;
         }
 
         const isDemo =

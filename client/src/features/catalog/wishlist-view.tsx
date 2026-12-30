@@ -43,7 +43,7 @@ export function WishlistView() {
       {/* Top Header Card matching Figma 1:8429 */}
       <Card className="mb-5 flex-col justify-between gap-4 rounded-xl border border-border bg-card p-6 sm:flex-row sm:items-center">
         <div className="flex flex-col gap-1">
-          <h1 className="text-2xl leading-8 font-bold text-primary lg:text-[32px] lg:leading-10">
+          <h1 className="max-lg:sr-only text-2xl leading-8 font-bold text-primary lg:text-[32px] lg:leading-10">
             {isAr ? "المفضلة" : "My Wishlist"}
           </h1>
           <p className="text-sm text-muted-foreground">

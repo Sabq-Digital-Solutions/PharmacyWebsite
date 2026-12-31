@@ -99,7 +99,8 @@ export function SiteHeader() {
       <div className={pathname === "/" ? "flex flex-col gap-3 px-4 py-3 lg:hidden" : "hidden"}>
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <MobileDrawer />
+            {/* Keyed so it closes on any navigation, including browser back. */}
+            <MobileDrawer key={pathname} />
             <Link href="/" className="inline-flex items-center">
               <Image
                 src="/images/logo-header.webp"
@@ -316,7 +317,7 @@ export function SiteHeader() {
               >
                 <Link href="/">{tn("home")}</Link>
               </Button>
-              <MegaMenu />
+              <MegaMenu key={pathname} />
               {desktopNavLinks.slice(1).map((item) => {
                 const active = item.match(pathname);
                 return (

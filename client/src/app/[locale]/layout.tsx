@@ -74,6 +74,8 @@ export default async function LocaleLayout({
       lang={locale}
       dir={dir}
       suppressHydrationWarning
+      // Lets Next.js turn off the CSS smooth scrolling while it changes pages.
+      data-scroll-behavior="smooth"
       className={`${ibmPlexSansArabic.variable} ${inter.variable} ${arefRuqaa.variable} h-full`}
     >
       <body className="min-h-dvh font-sans antialiased">
